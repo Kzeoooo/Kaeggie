@@ -67,9 +67,9 @@
     <div class="flex flex-col md:flex-row justify-between items-end gap-6 px-4 sm:px-0 reveal active">
         <div>
             <h2 class="text-4xl lg:text-5xl font-black text-theme-dark tracking-tight">
-                Hello, {{ Auth::user()->name }}! 🌿
+                Hello, {{ Auth::user()->name }}! 🐨
             </h2>
-            <p class="text-gray-500 mt-2 text-lg font-medium">Siap berkontribusi untuk bumi hari ini?</p>
+            <p class="text-gray-500 mt-2 text-lg font-medium">Temukan perlengkapan tidur &amp; tumbuh kembang terbaik untuk si kecil hari ini.</p>
             <p class="text-sm font-semibold text-theme-main mt-2">
                 Mata uang aktif: {{ $currency ?? 'IDR' }}
             </p>
@@ -81,7 +81,7 @@
                     class="absolute inset-0 bg-theme-main/20 rounded-2xl blur-lg opacity-0 group-hover:opacity-100 transition-opacity duration-500">
                 </div>
                 <input type="text" name="q" value="{{ request('q') }}"
-                    placeholder="Cari produk ramah lingkungan..."
+                    placeholder="Cari Magic Pillow, Hugging Pillow, Coloring Bolster..."
                     class="relative w-full px-6 py-4 pl-14 bg-white border border-transparent rounded-2xl focus:border-theme-main focus:ring-4 focus:ring-theme-main/10 outline-none text-base shadow-lg shadow-theme-soft/50 transition-all text-theme-dark font-medium placeholder-gray-400">
                 <div class="absolute inset-y-0 left-0 flex items-center pl-5 pointer-events-none z-10">
                     <svg class="w-6 h-6 text-gray-400 group-focus-within:text-theme-main transition-colors"
@@ -114,7 +114,7 @@
                             {{ $bannerProduct->name }}
                         </h3>
                         <p class="text-gray-300 text-lg max-w-md leading-relaxed">
-                            Produk pilihan minggu ini. Dibuat dari material daur ulang berkualitas tinggi.
+                            Produk pilihan minggu ini. Dibuat dari material lembut dan aman untuk kenyamanan tidur si kecil.
                         </p>
 
                         <div class="text-xl font-black text-theme-main">
@@ -137,10 +137,10 @@
                         </div>
                     @else
                         <h3 class="text-4xl md:text-6xl font-black leading-tight tracking-tighter">
-                            Start Your<br>Green Journey.
+                            Tidur Nyaman,<br>Tumbuh Bahagia.
                         </h3>
                         <p class="text-gray-300 text-lg max-w-md leading-relaxed">
-                            Temukan produk terbaik untuk memulai hidup minim sampah.
+                            Temukan perlengkapan tidur bayi &amp; anak yang lembut, aman, dan menenangkan dari Kaeggie.
                         </p>
                         <div class="pt-6">
                             <a href="{{ route('products.index') }}"
@@ -163,7 +163,7 @@
                     @else
                         <div
                             class="w-56 h-56 bg-white/10 backdrop-blur-xl border border-white/20 rounded-full flex items-center justify-center animate-float shadow-2xl">
-                            <span class="text-8xl filter drop-shadow-lg">🌱</span>
+                            <span class="text-8xl filter drop-shadow-lg">🐨</span>
                         </div>
                     @endif
                 </div>
@@ -180,30 +180,32 @@
                 <div class="space-y-6">
                     <div
                         class="inline-flex items-center gap-2 px-4 py-2 bg-white/20 rounded-full text-xs font-bold uppercase tracking-wider backdrop-blur-sm border border-white/30">
-                        <span>🌏</span> Our Mission
+                        <span>🐨</span> Our Story
                     </div>
                     <h3 class="text-3xl md:text-5xl font-black leading-tight tracking-tight">
-                        Kenapa <span class="text-theme-dark">Bajamas</span> Tercipta?
+                        Kenapa <span class="text-theme-dark">Kaeggie</span> Tercipta?
                     </h3>
                     <div class="space-y-4 text-white/90 text-lg leading-relaxed font-medium">
                         <p>
-                            Bajamas lahir dari kegelisahan melihat gunungan limbah fashion dan plastik yang mencekik
-                            bumi kita. Kami percaya, gaya hidup keren tidak harus mengorbankan masa depan planet ini.
+                            Kaeggie lahir dari keinginan sederhana setiap orang tua: menghadirkan tidur yang nyenyak,
+                            aman, dan penuh rasa nyaman bagi bayi dan anak-anak. Kami percaya ketenangan si kecil adalah
+                            ketenangan hati orang tua.
                         </p>
                         <p>
-                            Setiap produk yang kamu beli di sini adalah langkah kecil untuk mengurangi jejak karbon.
-                            Kami menggunakan bahan daur ulang dan proses produksi yang etis.
+                            Mulai dari Magic Pillow yang ergonomis, Hugging Pillow dengan silicone teether yang aman
+                            digigit, hingga Coloring Bolster yang menemani kreativitas anak—setiap detail dirancang dengan
+                            material pilihan berkualitas tinggi.
                         </p>
                     </div>
                     <div class="pt-4">
                         <div class="flex items-center gap-8">
                             <div>
                                 <p class="text-3xl font-black text-theme-dark">100%</p>
-                                <p class="text-sm uppercase tracking-wider opacity-80">Eco-Friendly</p>
+                                <p class="text-sm uppercase tracking-wider opacity-80">Baby-Safe Material</p>
                             </div>
                             <div>
-                                <p class="text-3xl font-black text-theme-dark">0%</p>
-                                <p class="text-sm uppercase tracking-wider opacity-80">Plastic Waste</p>
+                                <p class="text-3xl font-black text-theme-dark">Soft</p>
+                                <p class="text-sm uppercase tracking-wider opacity-80">Gentle &amp; Breathable</p>
                             </div>
                         </div>
                     </div>
@@ -235,11 +237,11 @@
 
     <div class="px-4 sm:px-0 reveal delay-200">
         <div class="flex items-center justify-between mb-8">
-            <h4 class="text-2xl font-bold text-theme-dark">Explore Categories</h4>
+            <h4 class="text-2xl font-bold text-theme-dark">Koleksi Pilihan Kaeggie</h4>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <a href="{{ route('categories.show', 'kemasan-makanan') }}"
+            <a href="{{ route('products.index', ['q' => 'Magic Pillow']) }}"
                 class="group relative overflow-hidden rounded-[2.5rem] h-80 border border-theme-soft hover:border-theme-main transition-all duration-500 hover:shadow-xl">
                 <div
                     class="absolute inset-0 bg-gradient-to-br from-theme-bg via-white to-theme-bg group-hover:from-theme-main/10 group-hover:via-white group-hover:to-theme-main/5 transition-all duration-500">
@@ -249,12 +251,12 @@
                         class="w-24 h-24 bg-white/80 backdrop-blur-xl border border-white/50 rounded-3xl flex items-center justify-center shadow-sm mb-6 group-hover:scale-110 group-hover:shadow-md group-hover:bg-white transition-all duration-500 group-hover:-translate-y-2 text-theme-main">
                         <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                                d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253">
+                                d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z">
                             </path>
                         </svg>
                     </div>
                     <h5 class="text-2xl font-black text-theme-dark mb-1 group-hover:text-theme-main transition-colors">
-                        Kemasan Makanan
+                        Magic Pillow
                     </h5>
                     <p
                         class="text-xs font-bold text-gray-400 uppercase tracking-widest opacity-0 group-hover:opacity-100 transform translate-y-2 group-hover:translate-y-0 transition-all duration-500">
@@ -263,7 +265,7 @@
                 </div>
             </a>
 
-            <a href="{{ route('categories.show', 'kemasan-minuman') }}"
+            <a href="{{ route('products.index', ['q' => 'Hugging Pillow']) }}"
                 class="group relative overflow-hidden rounded-[2.5rem] h-80 border border-theme-soft hover:border-theme-main transition-all duration-500 hover:shadow-xl">
                 <div
                     class="absolute inset-0 bg-gradient-to-br from-theme-bg via-white to-theme-bg group-hover:from-theme-main/10 group-hover:via-white group-hover:to-theme-main/5 transition-all duration-500">
@@ -273,21 +275,21 @@
                         class="w-24 h-24 bg-white/80 backdrop-blur-xl border border-white/50 rounded-3xl flex items-center justify-center shadow-sm mb-6 group-hover:scale-110 group-hover:shadow-md group-hover:bg-white transition-all duration-500 group-hover:-translate-y-2 text-theme-main">
                         <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                                d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z">
+                                d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z">
                             </path>
                         </svg>
                     </div>
                     <h5 class="text-2xl font-black text-theme-dark mb-1 group-hover:text-theme-main transition-colors">
-                        Kemasan Minuman
+                        Hugging Pillow
                     </h5>
                     <p
                         class="text-xs font-bold text-gray-400 uppercase tracking-widest opacity-0 group-hover:opacity-100 transform translate-y-2 group-hover:translate-y-0 transition-all duration-500">
-                        View Collection &rarr;
+                        With Silicone Teether &rarr;
                     </p>
                 </div>
             </a>
 
-            <a href="{{ route('categories.show', 'kemasan-pakaian') }}"
+            <a href="{{ route('products.index', ['q' => 'Coloring Bolster']) }}"
                 class="group relative overflow-hidden rounded-[2.5rem] h-80 border border-theme-soft hover:border-theme-main transition-all duration-500 hover:shadow-xl">
                 <div
                     class="absolute inset-0 bg-gradient-to-br from-theme-bg via-white to-theme-bg group-hover:from-theme-main/10 group-hover:via-white group-hover:to-theme-main/5 transition-all duration-500">
@@ -297,11 +299,11 @@
                         class="w-24 h-24 bg-white/80 backdrop-blur-xl border border-white/50 rounded-3xl flex items-center justify-center shadow-sm mb-6 group-hover:scale-110 group-hover:shadow-md group-hover:bg-white transition-all duration-500 group-hover:-translate-y-2 text-theme-main">
                         <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                                d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+                                d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 3.214L13 21l-2.286-6.857L5 12l5.714-3.214L13 3z"></path>
                         </svg>
                     </div>
                     <h5 class="text-2xl font-black text-theme-dark mb-1 group-hover:text-theme-main transition-colors">
-                        Kemasan Pakaian
+                        Coloring Bolster
                     </h5>
                     <p
                         class="text-xs font-bold text-gray-400 uppercase tracking-widest opacity-0 group-hover:opacity-100 transform translate-y-2 group-hover:translate-y-0 transition-all duration-500">
@@ -330,7 +332,7 @@
                                 class="w-full h-full object-contain">
                         @else
                             <div class="w-full h-full flex items-center justify-center text-gray-300 bg-gray-100 rounded-xl">
-                                ♻️
+                                🐨
                             </div>
                         @endif
 

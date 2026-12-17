@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Demo API Kurs - Bajamas</title>
+    <title>Demo API Kurs - Kaeggie</title>
     <style>
         body {
             font-family: Arial, sans-serif;
-            background: #f5f7f2;
+            background: #f7faf9;
             margin: 0;
             padding: 30px;
         }
@@ -18,7 +18,7 @@
         }
 
         h1 {
-            color: #2f5d3a;
+            color: #1b4d4b;
             margin-bottom: 10px;
         }
 
@@ -50,7 +50,7 @@
         }
 
         button {
-            background: #2f8f4f;
+            background: #2e9e98;
             color: white;
             border: none;
             cursor: pointer;
@@ -67,8 +67,8 @@
         }
 
         .alert-success {
-            background: #dff5e5;
-            color: #1f6e37;
+            background: #d2eae7;
+            color: #1b4d4b;
         }
 
         .alert-danger {
@@ -92,7 +92,7 @@
         .card h3 {
             margin-top: 0;
             margin-bottom: 8px;
-            color: #294731;
+            color: #1b4d4b;
         }
 
         .small {
@@ -104,13 +104,13 @@
             margin-top: 12px;
             font-size: 20px;
             font-weight: bold;
-            color: #2f8f4f;
+            color: #2e9e98;
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>Demo Public API Kurs - Bajamas</h1>
+        <h1>Demo Public API Kurs - Kaeggie</h1>
         <p class="desc">
             Halaman ini menampilkan harga produk dengan konversi kurs menggunakan public API.
         </p>

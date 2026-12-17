@@ -3,8 +3,8 @@
 @section('content')
 <div class="px-4 py-8 mx-auto max-w-7xl">
     <div class="text-center mb-12">
-        <h1 class="text-4xl font-black text-theme-dark mb-4">Pilih Kategori Produk</h1>
-        <p class="text-gray-600 text-lg">Jelajahi berbagai kategori produk ramah lingkungan kami</p>
+        <h1 class="text-4xl font-black text-theme-dark mb-4">Kategori Produk Kaeggie</h1>
+        <p class="text-gray-600 text-lg">Jelajahi koleksi perlengkapan tidur &amp; tumbuh kembang bayi dan anak kami</p>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -12,14 +12,14 @@
             <a href="{{ route('categories.show', $category->slug) }}" class="group bg-white border border-theme-soft rounded-2xl p-8 hover:shadow-xl hover:border-theme-main transition-all duration-300 text-center">
                 <div class="w-20 h-20 bg-theme-bg rounded-full flex items-center justify-center mx-auto mb-6 group-hover:bg-theme-main group-hover:text-white transition-colors">
                     <span class="text-3xl">
-                        @if($category->slug == 'kemasan-makanan')
-                            🍽️
-                        @elseif($category->slug == 'kemasan-minuman')
-                            🥤
-                        @elseif($category->slug == 'kemasan-pakaian')
-                            👕
+                        @if(str_contains($category->slug, 'pillow'))
+                            🛏️
+                        @elseif(str_contains($category->slug, 'teether') || str_contains($category->slug, 'hugging'))
+                            🧸
+                        @elseif(str_contains($category->slug, 'bolster') || str_contains($category->slug, 'coloring'))
+                            🎨
                         @else
-                            📦
+                            🐨
                         @endif
                     </span>
                 </div>

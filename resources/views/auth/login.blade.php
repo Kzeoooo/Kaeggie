@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Login - {{ config('app.name', 'Laravel') }}</title>
+    <title>Login - Kaeggie</title>
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet" />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -21,7 +21,7 @@
                     <x-application-logo
                         class="w-8 h-8 fill-current text-theme-main group-hover:text-theme-dark transition-colors" />
                     <span
-                        class="font-bold text-xl text-theme-dark group-hover:text-theme-main transition-colors">{{ config('app.name') }}</span>
+                        class="font-bold text-xl text-theme-dark group-hover:text-theme-main transition-colors">Kaeggie</span>
                 </a>
             </div>
 
@@ -120,13 +120,13 @@
         <div class="hidden lg:block lg:w-1/2 relative overflow-hidden bg-theme-dark">
             <div class="absolute inset-0 bg-gradient-to-t from-theme-dark/80 to-transparent z-10"></div>
 
-            <img src="{{ asset('images/imagelogin.jpg') }}" alt="Login Background"
+            <img src="{{ asset('images/imagelogin.jpg') }}" alt="Kaeggie Login Background"
                 class="absolute inset-0 w-full h-full object-cover opacity-90 hover:scale-105 transition-transform duration-[20s]">
 
             <div class="absolute bottom-0 left-0 p-12 z-20 text-white">
-                <h3 class="text-4xl font-black mb-4">Style Meets Sustainability.</h3>
-                <p class="text-lg text-gray-200 max-w-md leading-relaxed">
-                    Bergabunglah dengan ribuan orang yang telah beralih ke gaya hidup yang lebih ramah lingkungan.
+                <h3 class="text-4xl font-black mb-4">Gentle Comfort, Peaceful Sleep.</h3>
+                <p class="text-lg text-gray-100 max-w-md leading-relaxed">
+                    Masuk untuk menemukan perlengkapan tidur dan tumbuh kembang bayi &amp; anak yang lembut, aman, dan tepercaya bersama Kaeggie.
                 </p>
             </div>
         </div>

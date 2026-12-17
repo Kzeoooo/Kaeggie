@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Register - {{ config('app.name', 'Laravel') }}</title>
+    <title>Register - Kaeggie</title>
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet" />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -15,14 +15,14 @@
         <div class="hidden lg:block lg:w-1/2 relative overflow-hidden bg-theme-main">
             <div class="absolute inset-0 bg-gradient-to-b from-transparent to-theme-dark/90 z-10"></div>
             
-            <img src="{{ asset('images/imagelogin.jpg') }}" alt="Register Background" 
+            <img src="{{ asset('images/imagelogin.jpg') }}" alt="Kaeggie Register Background" 
                  class="absolute inset-0 w-full h-full object-cover opacity-90 hover:scale-105 transition-transform duration-[20s]">
             
             <div class="absolute bottom-0 left-0 p-16 z-20 text-white">
                 <div class="w-16 h-1 bg-white mb-6 rounded-full"></div>
-                <h3 class="text-5xl font-black mb-4 leading-tight">Join the<br>Eco Movement.</h3>
+                <h3 class="text-5xl font-black mb-4 leading-tight">Crafted for<br>Little Dreamers.</h3>
                 <p class="text-lg text-gray-100 max-w-md leading-relaxed opacity-90">
-                    Buat akun barumu sekarang dan mulailah perjalanan gaya hidup yang lebih hijau dan berkelanjutan.
+                    Buat akun barumu sekarang dan nikmati kenyamanan perlengkapan tidur bayi &amp; anak dari Kaeggie untuk buah hati tercinta.
                 </p>
             </div>
         </div>
@@ -32,7 +32,7 @@
             <div class="absolute top-8 right-8 lg:left-12">
                 <a href="/" class="flex items-center gap-2 group">
                     <x-application-logo class="w-8 h-8 fill-current text-theme-main group-hover:text-theme-dark transition-colors" />
-                    <span class="font-bold text-xl text-theme-dark group-hover:text-theme-main transition-colors">{{ config('app.name') }}</span>
+                    <span class="font-bold text-xl text-theme-dark group-hover:text-theme-main transition-colors">Kaeggie</span>
                 </a>
             </div>
 

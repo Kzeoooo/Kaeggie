@@ -1,1 +1,1 @@
-<img src="{{ asset('images/logo-bajamas.png') }}" {{ $attributes->merge(['class' => 'h-9 w-auto']) }} alt="Logo Bajamas">
+<img src="{{ asset('images/logo-kaeggie.jpg') }}" {{ $attributes->merge(['class' => 'h-9 w-auto rounded-lg object-contain']) }} alt="Logo Kaeggie">

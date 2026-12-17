@@ -5,8 +5,8 @@
         <div class="absolute bottom-0 left-0 -mb-10 -ml-10 w-40 h-40 bg-theme-main/20 rounded-full blur-2xl"></div>
         <div class="relative p-8 sm:p-10 text-white flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
-                <h3 class="text-3xl font-black tracking-tight">Admin Dashboard</h3>
-                <p class="mt-2 text-theme-soft text-lg opacity-90">Welcome back, Boss! 👋 Here's what's happening today.</p>
+                <h3 class="text-3xl font-black tracking-tight">Kaeggie Admin Dashboard</h3>
+                <p class="mt-2 text-theme-soft text-lg opacity-90">Selamat datang kembali! 🐨 Berikut ringkasan aktivitas toko Kaeggie hari ini.</p>
             </div>
             <div class="bg-white/10 backdrop-blur-sm border border-white/20 px-4 py-2 rounded-xl text-sm font-medium">
                 {{ now()->format('l, d M Y') }}

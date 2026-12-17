@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ config('app.name', 'Bajamas') }}</title>
+    <title>Kaeggie — Comfort &amp; Care for Little Ones</title>
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800,900&display=swap" rel="stylesheet" />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -175,10 +175,10 @@
             class="blob bg-theme-main w-[500px] h-[500px] rounded-full top-0 left-0 -translate-x-1/3 -translate-y-1/3 mix-blend-multiply">
         </div>
         <div
-            class="blob bg-yellow-200 w-[600px] h-[600px] rounded-full bottom-0 right-0 translate-x-1/3 translate-y-1/3 mix-blend-multiply animation-delay-2000">
+            class="blob bg-teal-100 w-[600px] h-[600px] rounded-full bottom-0 right-0 translate-x-1/3 translate-y-1/3 mix-blend-multiply animation-delay-2000">
         </div>
         <div
-            class="blob bg-emerald-200 w-[400px] h-[400px] rounded-full top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 mix-blend-multiply opacity-30">
+            class="blob bg-amber-100 w-[400px] h-[400px] rounded-full top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 mix-blend-multiply opacity-40">
         </div>
 
         <div class="relative z-10 text-center text-theme-dark px-6">
@@ -192,15 +192,14 @@
             <div class="intro-text-wrapper mb-4">
                 <h1 class="intro-text text-7xl md:text-9xl font-black tracking-tighter text-theme-dark"
                     style="animation-delay: 1.2s;">
-                    BAJAMAS<span class="text-theme-main">.</span>
+                    KAEGGIE<span class="text-theme-main">.</span>
                 </h1>
             </div>
 
             <div class="intro-text-wrapper">
                 <p class="intro-text text-xl md:text-2xl font-medium text-gray-500 italic"
                     style="animation-delay: 1.8s;">
-                    "Save the planet, <span class="text-theme-main font-bold not-italic decoration-wavy">Elevate your
-                        style.</span>"
+                    "Gentle sleep, <span class="text-theme-main font-bold not-italic">peaceful minds.</span>"
                 </p>
             </div>
 
@@ -227,8 +226,8 @@
         <nav class="flex items-center justify-between p-6 lg:px-16 fixed w-full z-50 bg-theme-bg/80 backdrop-blur-md border-b border-theme-soft/30 transition-all duration-300"
             id="navbar">
             <div class="flex items-center gap-2">
-                <x-application-logo class="w-10 h-10 fill-current text-theme-main animate-spin-slow" />
-                <span class="font-extrabold text-2xl tracking-tighter text-theme-dark">{{ config('app.name') }}<span
+                <x-application-logo class="w-10 h-10 fill-current text-theme-main" />
+                <span class="font-extrabold text-2xl tracking-tighter text-theme-dark">Kaeggie<span
                         class="text-theme-main text-4xl leading-none">.</span></span>
             </div>
 
@@ -264,24 +263,24 @@
                         <div class="reveal active">
                             <span
                                 class="inline-block px-5 py-2 rounded-full bg-theme-main/10 text-theme-dark text-sm font-bold tracking-[0.2em] mb-6 border border-theme-main/20 uppercase hover:bg-theme-main hover:text-white transition-colors duration-300 cursor-default">
-                                New Drop 2026 🚀
+                                Kaeggie Collection 🐨
                             </span>
                             <h1
-                                class="text-9xl lg:text-9xl font-black leading-none tracking-tighter text-theme-dark mb-4">
-                                Bajamas<br>
+                                class="text-6xl sm:text-7xl lg:text-8xl font-black leading-none tracking-tighter text-theme-dark mb-4">
+                                Kaeggie<br>
                                 <span
-                                    class="text-transparent bg-clip-text bg-gradient-to-r from-theme-main via-green-600 to-theme-main animate-gradient-text">
-                                    Gaya Keren,
+                                    class="text-transparent bg-clip-text bg-gradient-to-r from-theme-main via-teal-500 to-theme-main animate-gradient-text">
+                                    Tidur Nyaman,
                                 </span>
                             </h1>
-                            <h2 class="text-9xl lg:text-9xl font-black leading-none tracking-tighter text-theme-dark mb-4">
-                                Bumi Aman.
+                            <h2 class="text-5xl sm:text-6xl lg:text-7xl font-black leading-none tracking-tighter text-theme-dark mb-4">
+                                Hati Tenang.
                             </h2>
                         </div>
 
                         <p class="text-xl text-gray-500 max-w-lg mx-auto lg:mx-0 leading-relaxed reveal delay-100">
-                            Produk eco-friendly yang bikin kamu tampil beda, tanpa bikin bumi menderita. Desain
-                            eksklusif untuk mereka yang peduli masa depan.
+                            Perlengkapan tidur &amp; tumbuh kembang bayi dan anak—dari Magic Pillow, Hugging Pillow dengan
+                            silicone teether, hingga Coloring Bolster. Lembut, aman, dan penuh ketenangan untuk orang tua.
                         </p>
 
                         <div
@@ -290,11 +289,11 @@
                                 class="group relative px-10 py-5 bg-theme-dark text-white rounded-2xl font-bold text-xl overflow-hidden shadow-2xl transition-all hover:scale-105">
                                 <span
                                     class="absolute inset-0 w-full h-full bg-theme-main/50 group-hover:translate-x-full ease-out duration-500 transition-transform -translate-x-full"></span>
-                                <span class="relative">Mulai Belanja 🔥</span>
+                                <span class="relative">Jelajahi Koleksi</span>
                             </a>
                             <a href="#features"
                                 class="px-10 py-5 bg-transparent border-2 border-theme-dark/10 text-theme-dark rounded-2xl font-bold text-xl hover:bg-white hover:border-transparent hover:shadow-xl transition-all">
-                                Explore More
+                                Kenali Keunggulan
                             </a>
                         </div>
                     </div>
@@ -311,15 +310,14 @@
                                     class="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors z-10">
                                 </div>
                                 <img src="{{ asset('images/showcase.jpg') }}"
-                                    onerror="this.src='https://images.unsplash.com/photo-1523381210434-271e8be1f52b?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80'"
-                                    alt="Showcase Collection"
+                                    alt="Kaeggie Baby & Child Sleep Collection"
                                     class="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-[2s]">
                             </div>
 
                             <div
                                 class="absolute -bottom-10 -left-10 bg-white p-6 rounded-3xl shadow-xl animate-float delay-300 hidden lg:block">
                                 <p class="font-black text-4xl text-theme-dark">100%</p>
-                                <p class="text-sm font-bold text-gray-400 uppercase tracking-wider">Recycled Material
+                                <p class="text-sm font-bold text-gray-400 uppercase tracking-wider">Baby-Safe Material
                                 </p>
                             </div>
                         </div>
@@ -332,8 +330,8 @@
                     class="py-8 bg-theme-dark text-white border-y border-white/10 rotate-1 scale-110 transform origin-center shadow-2xl z-20 relative">
                     <div class="marquee-container">
                         <div class="marquee-content font-black text-4xl uppercase tracking-tighter opacity-80">
-                            Sustainable Product • Eco Friendly • High Quality • Save The Earth • Bajamas Official •
-                            Sustainable Product • Eco Friendly • High Quality • Save The Earth • Bajamas Official •
+                            Magic Pillow • Hugging Pillow • Silicone Teether • Coloring Bolster • Baby-Safe Materials • Kaeggie Official •
+                            Magic Pillow • Hugging Pillow • Silicone Teether • Coloring Bolster • Baby-Safe Materials • Kaeggie Official •
                         </div>
                     </div>
                 </section>
@@ -342,7 +340,7 @@
             <section id="features" class="py-32 bg-white/50 relative">
                 <div class="max-w-[1600px] mx-auto px-6 lg:px-20 relative z-10">
                     <div class="text-center mb-20 reveal">
-                        <h2 class="text-5xl font-black text-theme-dark uppercase tracking-tight">Why Choose Us?</h2>
+                        <h2 class="text-5xl font-black text-theme-dark uppercase tracking-tight">Why Parents Trust Kaeggie</h2>
                         <div class="w-24 h-2 bg-theme-main mx-auto mt-6 rounded-full"></div>
                     </div>
 
@@ -357,9 +355,8 @@
                                     </path>
                                 </svg>
                             </div>
-                            <h3 class="text-3xl font-black text-theme-dark mb-4 text-center">Premium Quality</h3>
-                            <p class="text-gray-500 leading-relaxed text-center">Bahan terbaik dan aman, awet, dan tidak mudah
-                                rusak. Dijamin puas.</p>
+                            <h3 class="text-3xl font-black text-theme-dark mb-4 text-center">Baby-Safe Material</h3>
+                            <p class="text-gray-500 leading-relaxed text-center">Bahan lembut, breathable, dan aman untuk kulit sensitif bayi serta anak-anak.</p>
                         </div>
                         <div
                             class="bg-white p-12 rounded-[2.5rem] border border-gray-100 shadow-xl shadow-gray-200/50 hover:shadow-2xl hover:shadow-theme-main/20 transition-all duration-500 hover:-translate-y-4 reveal delay-200 group">
@@ -367,12 +364,11 @@
                                 class="w-24 h-24 bg-theme-bg text-theme-main rounded-3xl flex items-center justify-center mx-auto mb-10 group-hover:rotate-12 transition-transform duration-500">
                                 <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                                        d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
                                 </svg>
                             </div>
-                            <h3 class="text-3xl font-black text-theme-dark mb-4 text-center">Fast Shipping</h3>
-                            <p class="text-gray-500 leading-relaxed text-center">Pesanan dikirim di hari yang sama. Gak pake lama,
-                                langsung sampai tujuan.</p>
+                            <h3 class="text-3xl font-black text-theme-dark mb-4 text-center">Ergonomic Comfort</h3>
+                            <p class="text-gray-500 leading-relaxed text-center">Magic Pillow, Hugging Pillow dengan silicone teether, dan Coloring Bolster untuk tidur &amp; tumbuh kembang optimal.</p>
                         </div>
                         <div
                             class="bg-white p-12 rounded-[2.5rem] border border-gray-100 shadow-xl shadow-gray-200/50 hover:shadow-2xl hover:shadow-theme-main/20 transition-all duration-500 hover:-translate-y-4 reveal delay-300 group">
@@ -384,9 +380,8 @@
                                     </path>
                                 </svg>
                             </div>
-                            <h3 class="text-3xl font-black text-theme-dark mb-4 text-center">Secure Payment</h3>
-                            <p class="text-gray-500 leading-relaxed text-center">Transaksi aman dengan berbagai metode pembayaran
-                                terpercaya.</p>
+                            <h3 class="text-3xl font-black text-theme-dark mb-4 text-center">Peace of Mind</h3>
+                            <p class="text-gray-500 leading-relaxed text-center">Kualitas terjaga, transaksi aman, dan pengiriman cepat untuk ketenangan pikiran orang tua.</p>
                         </div>
                     </div>
                 </div>
@@ -401,14 +396,14 @@
                 </div>
 
                 <div class="max-w-[1200px] mx-auto text-center px-6 relative z-10 reveal">
-                    <h2 class="text-6xl lg:text-8xl font-black text-white mb-10 leading-tight tracking-tighter">
-                        "Don't just dream it. <br> <span
-                            class="text-transparent bg-clip-text bg-gradient-to-r from-theme-main to-green-300">Wear
-                            it.</span>"
+                    <h2 class="text-5xl lg:text-7xl font-black text-white mb-10 leading-tight tracking-tighter">
+                        "Softness they love. <br> <span
+                            class="text-transparent bg-clip-text bg-gradient-to-r from-theme-soft to-teal-200">Trust
+                            you deserve.</span>"
                     </h2>
                     <a href="{{ route('register') }}"
-                        class="inline-block px-12 py-6 bg-white text-theme-dark rounded-full font-black text-2xl hover:bg-theme-main hover:text-white transition-all shadow-[0_0_40px_rgba(255,255,255,0.3)] hover:shadow-[0_0_60px_rgba(34,197,94,0.6)] transform hover:scale-110">
-                        Join the Movement &rarr;
+                        class="inline-block px-12 py-6 bg-white text-theme-dark rounded-full font-black text-2xl hover:bg-theme-main hover:text-white transition-all shadow-[0_0_40px_rgba(255,255,255,0.25)] hover:shadow-[0_0_60px_rgba(46,158,152,0.5)] transform hover:scale-110">
+                        Mulai Belanja &rarr;
                     </a>
                 </div>
             </section>
@@ -420,26 +415,25 @@
                     <div class="flex items-center gap-2 mb-6">
                         <x-application-logo class="w-10 h-10 fill-current text-theme-main" />
                         <span
-                            class="font-black text-3xl text-theme-dark tracking-tighter">{{ config('app.name') }}.</span>
+                            class="font-black text-3xl text-theme-dark tracking-tighter">Kaeggie.</span>
                     </div>
                     <p class="text-gray-500 pr-6 mb-6 text-lg leading-relaxed">
-                        Menghadirkan solusi ramah lingkungan untuk kebutuhan sehari-hari. Dari kemasan hingga alat rumah
-                        tangga.
+                        Menghadirkan perlengkapan tidur dan tumbuh kembang bayi &amp; anak bernuansa hangat, aman, dan berkualitas tinggi untuk ketenangan pikiran keluarga.
                     </p>
                 </div>
                 <div>
-                    <h4 class="font-black text-theme-dark mb-8 uppercase tracking-widest text-sm">Quick Links</h4>
+                    <h4 class="font-black text-theme-dark mb-8 uppercase tracking-widest text-sm">Koleksi</h4>
                     <ul class="space-y-4 text-gray-500 font-bold">
-                        <li><a href="#" class="hover:text-theme-main hover:pl-2 transition-all">New Arrivals</a>
+                        <li><a href="{{ route('products.index') }}" class="hover:text-theme-main hover:pl-2 transition-all">Magic Pillow</a>
                         </li>
-                        <li><a href="#" class="hover:text-theme-main hover:pl-2 transition-all">Best Sellers</a>
+                        <li><a href="{{ route('products.index') }}" class="hover:text-theme-main hover:pl-2 transition-all">Hugging Pillow</a>
                         </li>
-                        <li><a href="#" class="hover:text-theme-main hover:pl-2 transition-all">About Us</a>
+                        <li><a href="{{ route('products.index') }}" class="hover:text-theme-main hover:pl-2 transition-all">Coloring Bolster</a>
                         </li>
                     </ul>
                 </div>
                 <div>
-                    <h4 class="font-black text-theme-dark mb-8 uppercase tracking-widest text-sm">Contact</h4>
+                    <h4 class="font-black text-theme-dark mb-8 uppercase tracking-widest text-sm">Kontak</h4>
                     <ul class="space-y-4 text-gray-500 font-medium">
                         <li class="flex items-center gap-3">
                             <div
@@ -450,7 +444,7 @@
                                     </path>
                                 </svg>
                             </div>
-                            hello@bajamas.com
+                            hello@kaeggie.com
                         </li>
                         <li class="flex items-center gap-3">
                             <div
@@ -463,13 +457,13 @@
                                         d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
                                 </svg>
                             </div>
-                            Surabaya, Indonesia
+                            Indonesia
                         </li>
                     </ul>
                 </div>
             </div>
             <div class="text-center py-8 border-t border-gray-100 text-sm text-gray-400 font-bold tracking-wider">
-                &copy; {{ date('Y') }} {{ config('app.name') }}. CRAFTED FOR THE FUTURE.
+                &copy; {{ date('Y') }} Kaeggie. CRAFTED FOR LITTLE DREAMERS.
             </div>
         </footer>
     </div>

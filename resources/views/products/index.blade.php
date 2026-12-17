@@ -10,8 +10,8 @@
                 <h1 class="text-4xl md:text-5xl font-black text-theme-dark mb-4">{{ $categoryName }}</h1>
                 <p class="text-gray-500">Menampilkan koleksi terbaik dari kategori {{ $categoryName }}</p>
             @else
-                <h1 class="text-4xl md:text-5xl font-black text-theme-dark mb-4">Curated Collection 🌿</h1>
-                <p class="text-gray-500 text-lg">Temukan kemasan ramah lingkungan berkualitas untuk kebutuhan bisnis Anda.</p>
+                <h1 class="text-4xl md:text-5xl font-black text-theme-dark mb-4">Kaeggie Collection 🐨</h1>
+                <p class="text-gray-500 text-lg">Temukan perlengkapan tidur dan tumbuh kembang bayi &amp; anak yang lembut, aman, dan berkualitas tinggi.</p>
             @endif
         </div>
 
@@ -28,7 +28,7 @@
                         type="text"
                         name="q"
                         value="{{ request('q') }}"
-                        placeholder="Cari produk apa hari ini?..."
+                        placeholder="Cari Magic Pillow, Hugging Pillow, Coloring Bolster..."
                         class="w-full pl-12 pr-4 py-3 bg-gray-50 border-transparent focus:bg-white focus:border-theme-main focus:ring-0 rounded-xl transition-all duration-300"
                     >
                 </div>

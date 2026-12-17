@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ config('app.name', 'Bajamas') }}</title>
+        <title>Kaeggie — Comfort &amp; Care for Little Ones</title>
 
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,900&display=swap" rel="stylesheet" />
@@ -45,39 +45,39 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 mb-16">
                     
                     <div class="lg:col-span-4 space-y-6">
-                        <h4 class="text-2xl font-black tracking-tighter text-white">About Us</h4>
+                        <h4 class="text-2xl font-black tracking-tighter text-white">Tentang Kaeggie</h4>
                         <p class="text-gray-100 text-sm leading-relaxed pr-6">
-                            Solusi kemasan ramah lingkungan untuk masa depan yang berkelanjutan. Kami berkomitmen menyediakan produk berkualitas tinggi dengan jejak karbon minimal.
+                            Perlengkapan tidur dan tumbuh kembang bayi &amp; anak dengan material aman, lembut, dan desain ergonomis—memberi kenyamanan bagi si kecil dan ketenangan pikiran bagi orang tua.
                         </p>
                     </div>
 
                     <div class="lg:col-span-2">
                         <h4 class="text-lg font-bold text-white mb-6 flex items-center gap-2">
-                            <span class="w-8 h-[2px] bg-theme-main"></span> Shop
+                            <span class="w-8 h-[2px] bg-theme-main"></span> Koleksi
                         </h4>
                         <ul class="space-y-3 text-sm text-gray-200">
-                            <li><a href="#" class="hover:text-theme-main hover:translate-x-1 transition-all inline-block">All Products</a></li>
-                            <li><a href="#" class="hover:text-theme-main hover:translate-x-1 transition-all inline-block">Best Sellers</a></li>
-                            <li><a href="#" class="hover:text-theme-main hover:translate-x-1 transition-all inline-block">New Arrivals</a></li>
-                            <li><a href="#" class="hover:text-theme-main hover:translate-x-1 transition-all inline-block">Food Packaging</a></li>
+                            <li><a href="{{ route('products.index') }}" class="hover:text-theme-main hover:translate-x-1 transition-all inline-block">Semua Produk</a></li>
+                            <li><a href="{{ route('products.index') }}" class="hover:text-theme-main hover:translate-x-1 transition-all inline-block">Magic Pillow</a></li>
+                            <li><a href="{{ route('products.index') }}" class="hover:text-theme-main hover:translate-x-1 transition-all inline-block">Hugging Pillow</a></li>
+                            <li><a href="{{ route('products.index') }}" class="hover:text-theme-main hover:translate-x-1 transition-all inline-block">Coloring Bolster</a></li>
                         </ul>
                     </div>
 
                     <div class="lg:col-span-2">
                         <h4 class="text-lg font-bold text-white mb-6 flex items-center gap-2">
-                            <span class="w-8 h-[2px] bg-theme-main"></span> Support
+                            <span class="w-8 h-[2px] bg-theme-main"></span> Bantuan
                         </h4>
                         <ul class="space-y-3 text-sm text-gray-200">
-                            <li><a href="#" class="hover:text-theme-main hover:translate-x-1 transition-all inline-block">Help Center</a></li>
-                            <li><a href="#" class="hover:text-theme-main hover:translate-x-1 transition-all inline-block">Shipping Info</a></li>
-                            <li><a href="#" class="hover:text-theme-main hover:translate-x-1 transition-all inline-block">Returns & Refund</a></li>
-                            <li><a href="#" class="hover:text-theme-main hover:translate-x-1 transition-all inline-block">Contact Us</a></li>
+                            <li><a href="#" class="hover:text-theme-main hover:translate-x-1 transition-all inline-block">Pusat Bantuan</a></li>
+                            <li><a href="#" class="hover:text-theme-main hover:translate-x-1 transition-all inline-block">Info Pengiriman</a></li>
+                            <li><a href="#" class="hover:text-theme-main hover:translate-x-1 transition-all inline-block">Garansi &amp; Retur</a></li>
+                            <li><a href="#" class="hover:text-theme-main hover:translate-x-1 transition-all inline-block">Hubungi Kami</a></li>
                         </ul>
                     </div>
 
                     <div class="lg:col-span-4">
-                        <h4 class="text-lg font-bold text-white mb-4">Join Our Green Community 🌱</h4>
-                        <p class="text-gray-100 text-sm mb-6">Ikuti perjalanan kami di media sosial untuk tips gaya hidup berkelanjutan.</p>
+                        <h4 class="text-lg font-bold text-white mb-4">Komunitas Ibu &amp; Si Kecil 🐨</h4>
+                        <p class="text-gray-100 text-sm mb-6">Ikuti cerita hangat dan tips tidur nyenyak bersama Kaeggie untuk tumbuh kembang buah hati.</p>
                         
                         <div class="flex gap-4 pt-2 mb-8">
                             <a href="#" class="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center transition-all duration-300 group hover:bg-[#1DA1F2] hover:-translate-y-1 hover:shadow-lg hover:shadow-blue-400/30">
@@ -102,7 +102,7 @@
                 </div>
 
                 <div class="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-white">
-                    <p class="text-">&copy; {{ date('Y') }} Bajamas Store. All rights reserved.</p>
+                    <p>&copy; {{ date('Y') }} Kaeggie. All rights reserved.</p>
                     <div class="flex gap-6">
                         <a href="#" class="text-white hover:text-white transition-colors">Privacy Policy</a>
                         <a href="#" class="text-white hover:text-white transition-colors">Cookie Policy</a>

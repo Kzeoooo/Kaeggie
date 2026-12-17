@@ -1,6 +1,6 @@
-# TubesPAW
+# Kaeggie Storefront (Laravel)
 
-Project tugas kuliah: sistem autentikasi dan manajemen produk/kategori/order dengan role `admin` dan `user`.
+Platform e-commerce perlengkapan bayi dan anak **Kaeggie** (Magic Pillow, Hugging Pillow dengan silicone teether, Coloring Bolster) dengan sistem autentikasi dan manajemen produk/kategori/order berbasis role `admin` dan `user`.
 
 ## Ringkasan fitur
 - Autentikasi: register, login, logout, konfirmasi password, reset password
@@ -20,7 +20,7 @@ Project tugas kuliah: sistem autentikasi dan manajemen produk/kategori/order den
 
 ```bash
 git clone <repo-url>
-cd TubesPAW
+cd Kaeggie
 ```
 
 2. Instal dependensi PHP
