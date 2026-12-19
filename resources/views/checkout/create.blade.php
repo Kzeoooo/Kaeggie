@@ -65,6 +65,75 @@
                             </div>
                         </div>
                     </div>
+
+                    <div class="bg-white p-6 sm:p-8 rounded-3xl border border-theme-soft shadow-sm">
+                        <h2 class="text-xl font-bold text-theme-dark mb-2 flex items-center gap-2">
+                            <span class="w-8 h-8 bg-theme-bg rounded-lg flex items-center justify-center text-theme-dark">2</span>
+                            Metode Pembayaran
+                        </h2>
+                        <p class="text-sm text-gray-500 mb-6">Pilih metode pembayaran yang paling nyaman untuk Anda.</p>
+
+                        @error('payment_method')
+                            <div class="mb-4 text-sm text-red-600 font-medium">{{ $message }}</div>
+                        @enderror
+
+                        @php
+                            $paymentOptions = [
+                                [
+                                    'value' => 'qris',
+                                    'title' => 'QRIS (Instan)',
+                                    'desc' => 'Scan dengan GoPay, OVO, DANA, ShopeePay, atau Mobile Banking',
+                                    'badge' => 'Instan',
+                                ],
+                                [
+                                    'value' => 'bca_va',
+                                    'title' => 'BCA Virtual Account',
+                                    'desc' => 'Transfer otomatis melalui BCA Mobile, KlikBCA, atau ATM BCA',
+                                    'badge' => 'VA',
+                                ],
+                                [
+                                    'value' => 'bni_va',
+                                    'title' => 'BNI Virtual Account',
+                                    'desc' => 'Transfer otomatis melalui BNI Mobile Banking atau ATM BNI',
+                                    'badge' => 'VA',
+                                ],
+                                [
+                                    'value' => 'bri_va',
+                                    'title' => 'BRI Virtual Account',
+                                    'desc' => 'Transfer otomatis melalui BRImo atau ATM BRI',
+                                    'badge' => 'VA',
+                                ],
+                                [
+                                    'value' => 'mandiri_bill',
+                                    'title' => 'Mandiri Bill Payment',
+                                    'desc' => 'Bayar dengan Kode Perusahaan & Nomor Pembayaran di Livin’ by Mandiri',
+                                    'badge' => 'Bill',
+                                ],
+                            ];
+                        @endphp
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            @foreach($paymentOptions as $option)
+                                <label class="cursor-pointer block">
+                                    <input type="radio"
+                                           name="payment_method"
+                                           value="{{ $option['value'] }}"
+                                           class="peer sr-only"
+                                           {{ old('payment_method') === $option['value'] ? 'checked' : '' }}
+                                           required>
+                                    <div class="h-full rounded-2xl border-2 border-theme-soft bg-theme-bg/40 p-4 transition-all hover:bg-white peer-checked:border-theme-main peer-checked:bg-theme-main/10 peer-checked:shadow-md">
+                                        <div class="flex items-center justify-between gap-2 mb-1">
+                                            <span class="font-bold text-theme-dark">{{ $option['title'] }}</span>
+                                            <span class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-full bg-white text-theme-main border border-theme-soft">
+                                                {{ $option['badge'] }}
+                                            </span>
+                                        </div>
+                                        <p class="text-xs text-gray-500 leading-relaxed">{{ $option['desc'] }}</p>
+                                    </div>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
                     
                     <div class="block lg:hidden">
                          <a href="{{ route('cart.index') }}" class="text-theme-dark font-medium hover:underline">&larr; Kembali ke Keranjang</a>

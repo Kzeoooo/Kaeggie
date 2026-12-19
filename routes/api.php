@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Models\Product;
 use App\Models\Category;
+use App\Http\Controllers\PaymentWebhookController;
 
 /*
 |--------------------------------------------------------------------------
@@ -38,3 +39,6 @@ Route::get('/products/{product}', function (Product $product) {
 Route::get('/categories', function () {
 	return Category::orderBy('name')->get();
 });
+
+Route::post('/payments/midtrans/webhook', [PaymentWebhookController::class, 'handle'])
+	->name('payments.midtrans.webhook');
