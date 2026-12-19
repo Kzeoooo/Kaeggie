@@ -39,6 +39,18 @@
         </div>
     @endif
 
+    @if(session('status'))
+        <div class="mb-6 bg-teal-50 border border-theme-soft text-theme-dark px-5 py-4 rounded-2xl text-sm font-medium">
+            {{ session('status') }}
+        </div>
+    @endif
+
+    @if($errors->any())
+        <div class="mb-6 bg-red-50 border border-red-200 text-red-700 px-5 py-4 rounded-2xl text-sm font-medium">
+            {{ $errors->first() }}
+        </div>
+    @endif
+
     <div class="bg-white shadow-lg rounded-2xl overflow-hidden border border-theme-soft">
 
         <div class="bg-theme-bg/70 p-6 border-b border-theme-soft flex flex-col md:flex-row justify-between md:items-center gap-4">
@@ -168,24 +180,67 @@
                             </div>
                         @endif
 
-                        <div class="mt-5 pt-4 border-t border-dashed border-theme-soft flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-xs text-gray-500">
-                            <div>
-                                @if($order->expires_at)
-                                    Batas waktu bayar: <strong class="text-theme-dark">{{ $order->expires_at->format('d M Y, H:i') }} WIB</strong>
-                                @else
-                                    Silakan selesaikan pembayaran sebelum batas waktu berakhir.
-                                @endif
-                            </div>
-                            <div class="flex flex-wrap items-center gap-3">
+                        <div class="mt-6 pt-5 border-t border-dashed border-theme-soft space-y-5">
+                            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-xs text-gray-500">
+                                <div>
+                                    @if($order->expires_at)
+                                        Batas waktu bayar: <strong class="text-theme-dark">{{ $order->expires_at->format('d M Y, H:i') }} WIB</strong>
+                                    @else
+                                        Silakan selesaikan pembayaran sebelum batas waktu berakhir.
+                                    @endif
+                                </div>
                                 <span id="polling-indicator" class="inline-flex items-center gap-1.5 text-theme-main font-medium">
                                     <span class="w-2 h-2 rounded-full bg-theme-main animate-ping"></span>
                                     Memeriksa status pembayaran otomatis...
                                 </span>
-                                <button type="button" id="check-payment-btn"
-                                    class="px-3.5 py-1.5 bg-theme-dark text-white font-bold rounded-lg hover:bg-theme-main transition-colors text-xs">
-                                    Cek Status Pembayaran
-                                </button>
                             </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <button type="button" id="toggle-change-method-btn"
+                                    class="w-full py-3 px-4 bg-white border border-theme-soft text-theme-dark font-bold rounded-xl hover:bg-theme-bg transition-colors text-sm text-center">
+                                    Ubah Metode Pembayaran
+                                </button>
+                                <a href="{{ url('/') }}" id="back-home-btn"
+                                    class="w-full py-3 px-4 bg-white border border-theme-soft text-gray-600 font-semibold rounded-xl hover:text-theme-dark hover:bg-theme-bg transition-colors text-sm text-center">
+                                    &larr; Kembali ke Beranda
+                                </a>
+                            </div>
+
+                            <div id="change-method-panel" class="hidden pt-4 border-t border-theme-soft">
+                                <h3 class="text-sm font-bold text-theme-dark mb-1">Pilih Metode Pembayaran Baru</h3>
+                                <p class="text-xs text-gray-500 mb-4">Nomor pembayaran baru akan dibuat sesuai metode yang Anda pilih.</p>
+                                <form method="POST" action="{{ route('orders.changePaymentMethod', $order) }}" class="space-y-4">
+                                    @csrf
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                                        @foreach($bankNames as $methodKey => $methodLabel)
+                                            <label class="cursor-pointer block">
+                                                <input type="radio"
+                                                       name="payment_method"
+                                                       value="{{ $methodKey }}"
+                                                       class="peer sr-only"
+                                                       {{ $paymentMethod === $methodKey ? 'checked' : '' }}
+                                                       required>
+                                                <div class="rounded-xl border border-theme-soft bg-theme-bg/40 px-4 py-3 text-xs font-bold text-theme-dark transition-all hover:bg-white peer-checked:border-theme-main peer-checked:bg-theme-main/15">
+                                                    {{ $methodLabel }}
+                                                </div>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                                        <button type="submit" id="submit-change-method-btn" class="px-5 py-2.5 bg-theme-dark text-white text-xs font-bold rounded-xl hover:bg-theme-main transition-colors">
+                                            Ganti Metode &amp; Bayar
+                                        </button>
+                                        <button type="button" id="cancel-change-method-btn" class="px-4 py-2.5 text-xs font-semibold text-gray-500 hover:text-theme-dark">
+                                            Batal
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <button type="button" id="check-payment-btn"
+                                class="w-full py-4 px-6 bg-theme-dark text-white font-bold text-sm sm:text-base rounded-2xl shadow-md hover:bg-theme-main transition-all flex items-center justify-center gap-2">
+                                Cek Status Pembayaran
+                            </button>
                         </div>
                     </div>
                 @endif
@@ -240,6 +295,71 @@
             </div>
         </div>
 
+        {{-- ULASAN & RATING PRODUK DARI MY ORDERS --}}
+        <div id="review-section" class="px-6 pb-6 pt-2 border-t border-theme-soft">
+            @if($order->status === 'delivered')
+                <div class="mt-4">
+                    <h2 class="text-lg font-black text-theme-dark mb-1">Ulasan &amp; Rating Produk</h2>
+                    <p class="text-xs text-gray-500 mb-4">Pesanan Anda telah sampai! Bagikan ulasan untuk produk yang Anda terima.</p>
+
+                    <div class="space-y-4">
+                        @foreach($order->items as $item)
+                            @php
+                                $existingRating = ($userRatings ?? collect())->get($item->product_id);
+                            @endphp
+                            <div class="p-4 sm:p-5 rounded-2xl border border-theme-soft bg-theme-bg/30">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                                    <span class="font-bold text-theme-dark">{{ $item->product->name }}</span>
+                                    @if($existingRating)
+                                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-teal-50 text-theme-dark border border-theme-soft">
+                                            ✓ Sudah Diulas ({{ $existingRating->rating }}/5)
+                                        </span>
+                                    @endif
+                                </div>
+
+                                @if($existingRating)
+                                    <div class="text-yellow-400 text-sm font-bold mb-1">
+                                        {{ str_repeat('★', (int) $existingRating->rating) }}{{ str_repeat('☆', 5 - (int) $existingRating->rating) }}
+                                    </div>
+                                    @if($existingRating->comment)
+                                        <p class="text-sm text-gray-600">{{ $existingRating->comment }}</p>
+                                    @endif
+                                @else
+                                    <form action="{{ route('products.ratings.store', $item->product->slug) }}" method="POST" class="space-y-3">
+                                        @csrf
+                                        <input type="hidden" name="order_id" value="{{ $order->id }}">
+                                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                            <div>
+                                                <label class="block text-xs font-bold text-theme-dark mb-1">Rating</label>
+                                                <select name="rating" required class="w-full rounded-xl border-theme-soft focus:border-theme-main focus:ring-theme-main bg-white text-sm">
+                                                    <option value="5">★★★★★ (5)</option>
+                                                    <option value="4">★★★★☆ (4)</option>
+                                                    <option value="3">★★★☆☆ (3)</option>
+                                                    <option value="2">★★☆☆☆ (2)</option>
+                                                    <option value="1">★☆☆☆☆ (1)</option>
+                                                </select>
+                                            </div>
+                                            <div class="sm:col-span-2">
+                                                <label class="block text-xs font-bold text-theme-dark mb-1">Komentar (Opsional)</label>
+                                                <input type="text" name="comment" maxlength="1000" placeholder="Ceritakan pengalaman si kecil menggunakan produk ini..." class="w-full rounded-xl border-theme-soft focus:border-theme-main focus:ring-theme-main bg-white text-sm">
+                                            </div>
+                                        </div>
+                                        <button type="submit" class="px-5 py-2.5 bg-theme-dark text-white text-xs font-bold rounded-xl hover:bg-theme-main transition-colors">
+                                            Kirim Rating
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @else
+                <p class="mt-4 text-xs text-gray-500">
+                    Fitur ulasan &amp; rating akan terbuka otomatis setelah pesanan berstatus <strong>sampai / selesai (delivered)</strong>.
+                </p>
+            @endif
+        </div>
+
     </div>
 </div>
 
@@ -269,13 +389,70 @@
         const paidAtText = document.getElementById('paid-at-text');
         const checkBtn = document.getElementById('check-payment-btn');
         const pollingIndicator = document.getElementById('polling-indicator');
+        const toggleChangeMethodBtn = document.getElementById('toggle-change-method-btn');
+        const cancelChangeMethodBtn = document.getElementById('cancel-change-method-btn');
+        const submitChangeMethodBtn = document.getElementById('submit-change-method-btn');
+        const backHomeBtn = document.getElementById('back-home-btn');
+        const changeMethodPanel = document.getElementById('change-method-panel');
+
+        let isManualChecking = false;
+
+        function setManualLoadingState(loading) {
+            isManualChecking = loading;
+
+            if (checkBtn) {
+                checkBtn.disabled = loading;
+                checkBtn.innerText = loading ? 'Memeriksa Status Pembayaran...' : 'Cek Status Pembayaran';
+                checkBtn.classList.toggle('opacity-75', loading);
+                checkBtn.classList.toggle('cursor-not-allowed', loading);
+            }
+
+            if (toggleChangeMethodBtn) {
+                toggleChangeMethodBtn.disabled = loading;
+                toggleChangeMethodBtn.classList.toggle('opacity-50', loading);
+                toggleChangeMethodBtn.classList.toggle('pointer-events-none', loading);
+                toggleChangeMethodBtn.classList.toggle('cursor-not-allowed', loading);
+            }
+
+            if (submitChangeMethodBtn) {
+                submitChangeMethodBtn.disabled = loading;
+                submitChangeMethodBtn.classList.toggle('opacity-50', loading);
+                submitChangeMethodBtn.classList.toggle('cursor-not-allowed', loading);
+            }
+
+            if (backHomeBtn) {
+                backHomeBtn.setAttribute('aria-disabled', loading ? 'true' : 'false');
+                backHomeBtn.classList.toggle('opacity-50', loading);
+                backHomeBtn.classList.toggle('pointer-events-none', loading);
+                backHomeBtn.classList.toggle('cursor-not-allowed', loading);
+            }
+        }
+
+        if (backHomeBtn) {
+            backHomeBtn.addEventListener('click', (e) => {
+                if (isManualChecking) {
+                    e.preventDefault();
+                }
+            });
+        }
+
+        if (toggleChangeMethodBtn && changeMethodPanel) {
+            toggleChangeMethodBtn.addEventListener('click', () => {
+                if (isManualChecking) return;
+                changeMethodPanel.classList.toggle('hidden');
+            });
+        }
+        if (cancelChangeMethodBtn && changeMethodPanel) {
+            cancelChangeMethodBtn.addEventListener('click', () => {
+                changeMethodPanel.classList.add('hidden');
+            });
+        }
 
         let intervalId = null;
 
         async function checkPaymentStatus(isManual = false) {
-            if (isManual && checkBtn) {
-                checkBtn.disabled = true;
-                checkBtn.innerText = 'Memeriksa...';
+            if (isManual) {
+                setManualLoadingState(true);
             }
 
             try {
@@ -311,9 +488,8 @@
             } catch (err) {
                 // Abaikan error jaringan sementara dan coba lagi pada interval berikutnya
             } finally {
-                if (isManual && checkBtn) {
-                    checkBtn.disabled = false;
-                    checkBtn.innerText = 'Cek Status Pembayaran';
+                if (isManual) {
+                    setManualLoadingState(false);
                 }
             }
         }

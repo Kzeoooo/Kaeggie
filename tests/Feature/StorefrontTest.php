@@ -65,6 +65,10 @@ class StorefrontTest extends TestCase
             'category_id' => $category->id,
         ]);
 
+        $this->get('/products')
+            ->assertOk()
+            ->assertSee(route('products.show', $product->slug), false);
+
         $this->get('/products/' . $product->slug)
             ->assertOk()
             ->assertSee('Hugging Pillow Teether');
@@ -75,7 +79,8 @@ class StorefrontTest extends TestCase
 
         $this->get('/categories/' . $category->slug)
             ->assertOk()
-            ->assertSee('Hugging Pillow Teether');
+            ->assertSee('Hugging Pillow Teether')
+            ->assertSee(route('products.show', $product->slug), false);
     }
 
     public function test_currency_can_be_updated_in_session(): void

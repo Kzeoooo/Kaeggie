@@ -180,6 +180,19 @@ class MidtransService
     }
 
     /**
+     * Best-effort cancel of a previous pending Midtrans transaction.
+     */
+    public function cancelTransaction(string $orderId): void
+    {
+        $serverKey = (string) config('services.midtrans.server_key', '');
+        if ($serverKey === '' || $serverKey === 'TEMPEL_SERVER_KEY_DI_SINI') {
+            return;
+        }
+
+        Transaction::cancel($orderId);
+    }
+
+    /**
      * Idempotently synchronize an order's and payment's status from a Midtrans payload.
      *
      * @param array<string, mixed> $payload

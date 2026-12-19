@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\Category;
+use App\Models\Rating;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use App\Services\CurrencyService;
 
 class ProductController extends Controller
@@ -73,10 +76,29 @@ class ProductController extends Controller
             $relatedProduct->converted_price = $relatedProduct->price * $rate;
         }
 
+        $user = Auth::user();
+        $hasReviewed = false;
+        $canReview = false;
+
+        if ($user) {
+            $hasReviewed = Rating::where('user_id', $user->id)
+                ->where('product_id', $product->id)
+                ->exists();
+
+            if (! $hasReviewed) {
+                $canReview = Order::where('user_id', $user->id)
+                    ->where('status', 'delivered')
+                    ->whereHas('items', fn ($q) => $q->where('product_id', $product->id))
+                    ->exists();
+            }
+        }
+
         return view('products.show', compact(
             'product',
             'relatedProducts',
-            'currency'
+            'currency',
+            'canReview',
+            'hasReviewed'
         ));
     }
 }

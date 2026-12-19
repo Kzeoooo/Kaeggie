@@ -33,10 +33,28 @@
                         </div>
                     </div>
                     
-                    <a href="{{ route('orders.show', $order) }}" 
-                       class="inline-flex items-center px-4 py-2 bg-theme-dark text-white text-sm font-medium rounded-lg hover:bg-theme-main transition-colors mt-2">
-                        Lihat Detail &rarr;
-                    </a>
+                    <div class="flex flex-wrap items-center gap-2 mt-2">
+                        @if($order->status === 'delivered')
+                            @php
+                                $orderProductIds = $order->items->pluck('product_id')->all();
+                                $hasPendingReview = count(array_diff($orderProductIds, $ratedProductIds ?? [])) > 0;
+                            @endphp
+                            @if($hasPendingReview)
+                                <a href="{{ route('orders.show', $order) }}#review-section"
+                                   class="inline-flex items-center px-4 py-2 bg-theme-main text-white text-sm font-bold rounded-lg hover:bg-theme-dark transition-colors">
+                                    ★ Beri Rating
+                                </a>
+                            @else
+                                <span class="inline-flex items-center px-3 py-1.5 bg-teal-50 text-theme-dark border border-theme-soft text-xs font-bold rounded-lg">
+                                    ✓ Sudah Diulas
+                                </span>
+                            @endif
+                        @endif
+                        <a href="{{ route('orders.show', $order) }}" 
+                           class="inline-flex items-center px-4 py-2 bg-theme-dark text-white text-sm font-medium rounded-lg hover:bg-theme-main transition-colors">
+                            Lihat Detail &rarr;
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>

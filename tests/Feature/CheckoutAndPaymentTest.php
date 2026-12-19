@@ -557,4 +557,85 @@ class CheckoutAndPaymentTest extends TestCase
             $this->assertSame('failed', $order->fresh()->payment_status);
         }
     }
+
+    public function test_owner_can_change_payment_method_for_pending_order(): void
+    {
+        $owner = User::factory()->create();
+        $otherUser = User::factory()->create();
+
+        $order = Order::create([
+            'user_id' => $owner->id,
+            'number' => 'ORDCHG001',
+            'total' => 250000,
+            'status' => 'pending',
+            'payment_method' => 'qris',
+            'payment_status' => 'pending',
+            'payment_reference' => 'KAEGGIE-OLD-1',
+            'qris_url' => 'https://api.sandbox.midtrans.com/v2/qris/old.png',
+            'recipient_name' => 'Ibu Maya',
+            'address' => 'Jakarta',
+        ]);
+
+        $oldPayment = Payment::create([
+            'order_id' => $order->id,
+            'order_code' => $order->number,
+            'midtrans_order_id' => 'KAEGGIE-OLD-1',
+            'payment_method' => 'qris',
+            'gross_amount' => 250000,
+            'status' => 'pending',
+        ]);
+
+        $this->mock(MidtransService::class, function (MockInterface $mock) {
+            $mock->shouldReceive('charge')
+                ->once()
+                ->withArgs(fn (Order $o, string $method) => $method === 'bca_va')
+                ->andReturn([
+                    'payment_reference' => 'KAEGGIE-NEW-2',
+                    'transaction_id' => 'trx-bca-2',
+                    'payment_type' => 'bank_transfer',
+                    'qris_url' => null,
+                    'qr_string' => null,
+                    'va_number' => '880011223344',
+                    'biller_code' => null,
+                    'bill_key' => null,
+                    'expiry_time' => now()->addDay()->format('Y-m-d H:i:s'),
+                    'raw_response' => ['status_code' => '201'],
+                ]);
+            $mock->shouldReceive('cancelTransaction')
+                ->once()
+                ->with('KAEGGIE-OLD-1');
+        });
+
+        // Other user forbidden
+        $this->actingAs($otherUser)
+            ->post(route('orders.changePaymentMethod', $order), ['payment_method' => 'bca_va'])
+            ->assertStatus(403);
+
+        // Owner switches to bca_va
+        $this->actingAs($owner)
+            ->post(route('orders.changePaymentMethod', $order), ['payment_method' => 'bca_va'])
+            ->assertRedirect(route('orders.show', $order))
+            ->assertSessionHas('success');
+
+        $order->refresh();
+        $this->assertSame('bca_va', $order->payment_method);
+        $this->assertSame('KAEGGIE-NEW-2', $order->payment_reference);
+        $this->assertSame('880011223344', $order->va_number);
+        $this->assertNull($order->qris_url);
+
+        $this->assertSame('cancelled', $oldPayment->fresh()->status);
+        $this->assertDatabaseHas('payments', [
+            'order_id' => $order->id,
+            'midtrans_order_id' => 'KAEGGIE-NEW-2',
+            'payment_method' => 'bca_va',
+            'status' => 'pending',
+        ]);
+
+        // Cannot change once paid
+        $order->update(['payment_status' => 'paid']);
+        $this->actingAs($owner)
+            ->post(route('orders.changePaymentMethod', $order), ['payment_method' => 'bni_va'])
+            ->assertRedirect(route('orders.show', $order))
+            ->assertSessionHasErrors();
+    }
 }

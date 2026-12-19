@@ -75,6 +75,8 @@ Route::middleware('auth')->group(function () {
     Route::get('orders/{order}/payment-status', [OrderController::class, 'paymentStatus'])
         ->middleware('throttle:payment-status')
         ->name('orders.paymentStatus');
+    Route::post('orders/{order}/payment-method', [OrderController::class, 'changePaymentMethod'])
+        ->name('orders.changePaymentMethod');
 });
 
 // Currency global

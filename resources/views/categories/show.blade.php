@@ -27,7 +27,7 @@
         @forelse($products as $product)
             <div class="flex flex-col h-full overflow-hidden transition-all duration-300 bg-white border group rounded-xl border-theme-soft hover:shadow-lg">
 
-                <div class="relative w-full h-48 overflow-hidden bg-gray-100">
+                <a href="{{ route('products.show', $product->slug) }}" class="block relative w-full h-48 overflow-hidden bg-gray-100">
                     @if($product->image)
                         <img src="{{ asset('storage/' . $product->image) }}"
                              alt="{{ $product->name }}"
@@ -38,7 +38,7 @@
                             No Image Available
                         </div>
                     @endif
-                </div>
+                </a>
 
                 <div class="flex flex-col flex-grow p-5">
                     <div class="mb-2">
@@ -48,7 +48,7 @@
                     </div>
 
                     <h2 class="mb-1 text-xl font-bold transition-colors text-theme-dark hover:text-theme-main">
-                        <a href="{{ route('products.show', $product) }}">
+                        <a href="{{ route('products.show', $product->slug) }}">
                             {{ $product->name }}
                         </a>
                     </h2>

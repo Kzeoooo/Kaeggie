@@ -153,26 +153,39 @@
                         @endif
 
                         @auth
-                            <form action="{{ route('products.ratings.store', $product) }}" method="POST" class="space-y-4">
-                                @csrf
-                                <div>
-                                    <label for="rating" class="block text-sm font-bold text-theme-dark mb-1">Rating</label>
-                                    <select id="rating" name="rating" required class="w-full rounded-xl border-theme-soft focus:border-theme-main focus:ring-theme-main bg-gray-50">
-                                        <option value="5">★★★★★ (5 - Sangat Nyaman)</option>
-                                        <option value="4">★★★★☆ (4 - Nyaman)</option>
-                                        <option value="3">★★★☆☆ (3 - Cukup)</option>
-                                        <option value="2">★★☆☆☆ (2 - Kurang)</option>
-                                        <option value="1">★☆☆☆☆ (1 - Tidak Cocok)</option>
-                                    </select>
+                            @if($hasReviewed)
+                                <div class="p-4 rounded-2xl bg-teal-50 border border-theme-soft text-theme-dark text-sm font-medium">
+                                    Terima kasih! Anda sudah memberikan ulasan untuk produk ini.
                                 </div>
-                                <div>
-                                    <label for="comment" class="block text-sm font-bold text-theme-dark mb-1">Komentar (Opsional)</label>
-                                    <textarea id="comment" name="comment" rows="3" maxlength="1000" placeholder="Ceritakan kualitas bahan atau kenyamanan si kecil..." class="w-full rounded-xl border-theme-soft focus:border-theme-main focus:ring-theme-main bg-gray-50">{{ old('comment') }}</textarea>
+                            @elseif($canReview)
+                                <form action="{{ route('products.ratings.store', $product->slug) }}" method="POST" class="space-y-4">
+                                    @csrf
+                                    <div>
+                                        <label for="rating" class="block text-sm font-bold text-theme-dark mb-1">Rating</label>
+                                        <select id="rating" name="rating" required class="w-full rounded-xl border-theme-soft focus:border-theme-main focus:ring-theme-main bg-gray-50">
+                                            <option value="5">★★★★★ (5 - Sangat Nyaman)</option>
+                                            <option value="4">★★★★☆ (4 - Nyaman)</option>
+                                            <option value="3">★★★☆☆ (3 - Cukup)</option>
+                                            <option value="2">★★☆☆☆ (2 - Kurang)</option>
+                                            <option value="1">★☆☆☆☆ (1 - Tidak Cocok)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="comment" class="block text-sm font-bold text-theme-dark mb-1">Komentar (Opsional)</label>
+                                        <textarea id="comment" name="comment" rows="3" maxlength="1000" placeholder="Ceritakan kualitas bahan atau kenyamanan si kecil..." class="w-full rounded-xl border-theme-soft focus:border-theme-main focus:ring-theme-main bg-gray-50">{{ old('comment') }}</textarea>
+                                    </div>
+                                    <button type="submit" class="w-full py-3 bg-theme-dark text-white font-bold rounded-xl hover:bg-theme-main transition-colors">
+                                        Kirim Rating
+                                    </button>
+                                </form>
+                            @else
+                                <div class="p-4 rounded-2xl bg-theme-bg border border-theme-soft text-gray-600 text-sm space-y-3">
+                                    <p>Ulasan hanya dapat diberikan setelah pesanan berisi produk ini berstatus <strong>sampai / selesai</strong>.</p>
+                                    <a href="{{ route('orders.index') }}" class="inline-block text-theme-main font-bold hover:underline">
+                                        Cek Pesanan Saya &rarr;
+                                    </a>
                                 </div>
-                                <button type="submit" class="w-full py-3 bg-theme-dark text-white font-bold rounded-xl hover:bg-theme-main transition-colors">
-                                    Kirim Rating
-                                </button>
-                            </form>
+                            @endif
                         @else
                             <a href="{{ route('login') }}" class="block w-full text-center py-3 bg-theme-bg text-theme-dark font-bold rounded-xl border border-theme-soft hover:bg-theme-main hover:text-white transition-colors">
                                 Login untuk Memberi Rating

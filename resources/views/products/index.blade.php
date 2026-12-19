@@ -92,7 +92,7 @@
             @forelse($products as $product)
                 <div class="group relative bg-white rounded-[2rem] border border-theme-soft overflow-hidden hover:shadow-2xl hover:shadow-theme-main/10 transition-all duration-500 hover:-translate-y-2 flex flex-col h-full">
 
-                    <div class="relative aspect-square overflow-hidden bg-gray-50 p-6 flex items-center justify-center">
+                    <a href="{{ route('products.show', $product->slug) }}" class="block relative aspect-square overflow-hidden bg-gray-50 p-6 flex items-center justify-center">
                         @if($product->image)
                             <img src="{{ asset('storage/' . $product->image) }}"
                                  alt="{{ $product->name }}"
@@ -113,11 +113,11 @@
                                 </span>
                             </div>
                         @endif
-                    </div>
+                    </a>
 
                     <div class="p-6 flex flex-col flex-grow">
                         <h3 class="font-bold text-lg text-theme-dark mb-2 leading-tight line-clamp-2 group-hover:text-theme-main transition-colors">
-                            <a href="{{ route('products.show', $product) }}">
+                            <a href="{{ route('products.show', $product->slug) }}">
                                 {{ $product->name }}
                             </a>
                         </h3>
