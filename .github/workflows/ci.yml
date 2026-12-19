@@ -42,4 +42,4 @@ jobs:
         run: php artisan key:generate --ansi
 
       - name: Run tests
-        run: php artisan test --no-interaction --no-coverage
+        run: php artisan test
