@@ -82,38 +82,65 @@ class OrderController extends Controller
             abort(403);
         }
 
-        if (($order->payment_status ?? 'pending') !== 'pending') {
+        $lock = Cache::lock('change-method:' . $order->id, 15);
+        if (! $lock->get()) {
             return redirect()
                 ->route('orders.show', $order)
-                ->withErrors('Metode pembayaran hanya dapat diubah saat pesanan masih menunggu pembayaran.');
+                ->withErrors('Permintaan sedang diproses.');
         }
-
-        $validated = $request->validate([
-            'payment_method' => ['required', 'string', Rule::in(MidtransService::SUPPORTED_METHODS)],
-        ], [
-            'payment_method.required' => 'Silakan pilih metode pembayaran baru.',
-            'payment_method.in' => 'Metode pembayaran yang dipilih tidak valid.',
-        ]);
-
-        $newMethod = $validated['payment_method'];
-        if ($newMethod === $order->payment_method) {
-            return redirect()
-                ->route('orders.show', $order)
-                ->with('status', 'Anda sudah menggunakan metode pembayaran tersebut.');
-        }
-
-        $previousReference = $order->payment_reference;
 
         try {
-            $order->load('user');
-            $payment = $midtrans->charge($order, $newMethod);
+            if (($order->payment_status ?? 'pending') !== 'pending') {
+                return redirect()
+                    ->route('orders.show', $order)
+                    ->withErrors('Metode pembayaran hanya dapat diubah saat pesanan masih menunggu pembayaran.');
+            }
 
-            DB::transaction(function () use ($order, $payment, $newMethod) {
+            if ($order->expires_at && $order->expires_at->isPast()) {
+                return redirect()
+                    ->route('orders.show', $order)
+                    ->withErrors('Batas waktu pembayaran untuk pesanan ini sudah berakhir. Silakan buat pesanan baru.');
+            }
+
+            $validated = $request->validate([
+                'payment_method' => ['required', 'string', Rule::in(MidtransService::SUPPORTED_METHODS)],
+            ], [
+                'payment_method.required' => 'Silakan pilih metode pembayaran baru.',
+                'payment_method.in' => 'Metode pembayaran yang dipilih tidak valid.',
+            ]);
+
+            $newMethod = $validated['payment_method'];
+            if ($newMethod === $order->payment_method) {
+                return redirect()
+                    ->route('orders.show', $order)
+                    ->with('status', 'Anda sudah menggunakan metode pembayaran tersebut.');
+            }
+
+            try {
+                $order->load('user');
+                $payment = $midtrans->charge($order, $newMethod);
+            } catch (\Throwable $e) {
+                Log::error('Change payment method Midtrans error', [
+                    'order_id' => $order->id,
+                    'new_method' => $newMethod,
+                    'exception' => get_class($e),
+                    'error' => $e->getMessage(),
+                    'trace' => Str::limit($e->getTraceAsString(), 1000),
+                ]);
+
+                return redirect()
+                    ->route('orders.show', $order)
+                    ->withErrors('Gagal mengubah metode pembayaran. Silakan coba lagi atau pilih metode lain.');
+            }
+
+            $result = DB::transaction(function () use ($order, $payment, $newMethod) {
                 $lockedOrder = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
 
                 if (($lockedOrder->payment_status ?? 'pending') !== 'pending') {
-                    return;
+                    return ['changed' => false, 'previous' => null];
                 }
+
+                $previous = $lockedOrder->payment_reference;
 
                 $lockedOrder->payments()
                     ->where('status', 'pending')
@@ -135,7 +162,7 @@ class OrderController extends Controller
                 Payment::create([
                     'order_id' => $lockedOrder->id,
                     'order_code' => $lockedOrder->number,
-                    'midtrans_order_id' => $payment['payment_reference'] ?? ('KAEGGIE-' . $lockedOrder->id . '-' . time()),
+                    'midtrans_order_id' => $payment['payment_reference'] ?? ('KAEGGIE-' . $lockedOrder->id . '-' . time() . '-' . Str::lower(Str::random(6))),
                     'transaction_id' => $payment['transaction_id'] ?? null,
                     'payment_method' => $newMethod,
                     'payment_type' => $payment['payment_type'] ?? null,
@@ -144,15 +171,35 @@ class OrderController extends Controller
                     'expired_at' => $expiresAt,
                     'raw_response' => $payment['raw_response'] ?? null,
                 ]);
+
+                return ['changed' => true, 'previous' => $previous];
             });
 
-            if (! empty($previousReference)) {
+            if (! $result['changed']) {
+                if (! empty($payment['payment_reference'])) {
+                    try {
+                        $midtrans->cancelTransaction($payment['payment_reference']);
+                    } catch (\Throwable $cancelNewException) {
+                        Log::warning('Failed to cancel newly created Midtrans transaction after order ceased pending', [
+                            'order_id' => $order->id,
+                            'new_reference' => $payment['payment_reference'],
+                            'error' => $cancelNewException->getMessage(),
+                        ]);
+                    }
+                }
+
+                return redirect()
+                    ->route('orders.show', $order)
+                    ->withErrors('Pesanan sudah tidak menunggu pembayaran.');
+            }
+
+            if (! empty($result['previous'])) {
                 try {
-                    $midtrans->cancelTransaction($previousReference);
+                    $midtrans->cancelTransaction($result['previous']);
                 } catch (\Throwable $cancelException) {
-                    Log::info('Previous Midtrans transaction cancel skipped', [
+                    Log::warning('Failed to cancel previous Midtrans transaction on payment method change', [
                         'order_id' => $order->id,
-                        'previous_reference' => $previousReference,
+                        'previous_reference' => $result['previous'],
                         'error' => $cancelException->getMessage(),
                     ]);
                 }
@@ -163,18 +210,8 @@ class OrderController extends Controller
             return redirect()
                 ->route('orders.show', $order)
                 ->with('success', 'Metode pembayaran berhasil diubah. Silakan selesaikan pembayaran.');
-        } catch (\Throwable $e) {
-            Log::error('Change payment method Midtrans error', [
-                'order_id' => $order->id,
-                'new_method' => $newMethod,
-                'exception' => get_class($e),
-                'error' => $e->getMessage(),
-                'trace' => Str::limit($e->getTraceAsString(), 1000),
-            ]);
-
-            return redirect()
-                ->route('orders.show', $order)
-                ->withErrors('Gagal mengubah metode pembayaran. Silakan coba lagi atau pilih metode lain.');
+        } finally {
+            $lock->release();
         }
     }
 }

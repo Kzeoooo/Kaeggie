@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\MidtransService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Log;
 use Mockery\MockInterface;
 use RuntimeException;
 use Tests\TestCase;
@@ -637,5 +638,218 @@ class CheckoutAndPaymentTest extends TestCase
             ->post(route('orders.changePaymentMethod', $order), ['payment_method' => 'bni_va'])
             ->assertRedirect(route('orders.show', $order))
             ->assertSessionHasErrors();
+    }
+
+    public function test_change_payment_method_rejects_invalid_method_and_expired_order(): void
+    {
+        $owner = User::factory()->create();
+        $order = Order::create([
+            'user_id' => $owner->id,
+            'number' => 'ORDEXP001',
+            'total' => 250000,
+            'status' => 'pending',
+            'payment_method' => 'qris',
+            'payment_status' => 'pending',
+            'payment_reference' => 'KAEGGIE-EXP-1',
+            'expires_at' => now()->addHour(),
+            'recipient_name' => 'Ibu Maya',
+            'address' => 'Jakarta',
+        ]);
+
+        // Invalid payment method
+        $this->actingAs($owner)
+            ->from(route('orders.show', $order))
+            ->post(route('orders.changePaymentMethod', $order), ['payment_method' => 'invalid_channel'])
+            ->assertRedirect(route('orders.show', $order))
+            ->assertSessionHasErrors('payment_method');
+
+        // Expired order
+        $order->update(['expires_at' => now()->subMinute()]);
+        $this->actingAs($owner)
+            ->post(route('orders.changePaymentMethod', $order), ['payment_method' => 'bca_va'])
+            ->assertRedirect(route('orders.show', $order))
+            ->assertSessionHasErrors();
+
+        $this->assertSame('qris', $order->fresh()->payment_method);
+    }
+
+    public function test_change_payment_method_keeps_old_order_and_payment_when_new_charge_fails(): void
+    {
+        $owner = User::factory()->create();
+        $order = Order::create([
+            'user_id' => $owner->id,
+            'number' => 'ORDFAILCHG',
+            'total' => 250000,
+            'status' => 'pending',
+            'payment_method' => 'qris',
+            'payment_status' => 'pending',
+            'payment_reference' => 'KAEGGIE-KEEP-1',
+            'qris_url' => 'https://api.sandbox.midtrans.com/v2/qris/keep.png',
+            'expires_at' => now()->addHour(),
+            'recipient_name' => 'Ibu Maya',
+            'address' => 'Jakarta',
+        ]);
+
+        $oldPayment = Payment::create([
+            'order_id' => $order->id,
+            'order_code' => $order->number,
+            'midtrans_order_id' => 'KAEGGIE-KEEP-1',
+            'payment_method' => 'qris',
+            'gross_amount' => 250000,
+            'status' => 'pending',
+        ]);
+
+        $this->mock(MidtransService::class, function (MockInterface $mock) {
+            $mock->shouldReceive('charge')
+                ->once()
+                ->andThrow(new RuntimeException('Midtrans sandbox unavailable'));
+        });
+
+        $this->actingAs($owner)
+            ->post(route('orders.changePaymentMethod', $order), ['payment_method' => 'bca_va'])
+            ->assertRedirect(route('orders.show', $order))
+            ->assertSessionHasErrors();
+
+        $order->refresh();
+        $this->assertSame('qris', $order->payment_method);
+        $this->assertSame('KAEGGIE-KEEP-1', $order->payment_reference);
+        $this->assertSame('pending', $oldPayment->fresh()->status);
+        $this->assertSame(1, $order->payments()->count());
+    }
+
+    public function test_consecutive_change_payment_method_requests_leave_only_one_pending_payment(): void
+    {
+        $owner = User::factory()->create();
+        $order = Order::create([
+            'user_id' => $owner->id,
+            'number' => 'ORDSEQ001',
+            'total' => 250000,
+            'status' => 'pending',
+            'payment_method' => 'qris',
+            'payment_status' => 'pending',
+            'payment_reference' => 'KAEGGIE-SEQ-1',
+            'recipient_name' => 'Ibu Maya',
+            'address' => 'Jakarta',
+        ]);
+
+        Payment::create([
+            'order_id' => $order->id,
+            'order_code' => $order->number,
+            'midtrans_order_id' => 'KAEGGIE-SEQ-1',
+            'payment_method' => 'qris',
+            'gross_amount' => 250000,
+            'status' => 'pending',
+        ]);
+
+        $this->mock(MidtransService::class, function (MockInterface $mock) {
+            $mock->shouldReceive('charge')
+                ->once()
+                ->withArgs(fn (Order $o, string $m) => $m === 'bca_va')
+                ->andReturn([
+                    'payment_reference' => 'KAEGGIE-SEQ-2',
+                    'transaction_id' => 'trx-seq-2',
+                    'payment_type' => 'bank_transfer',
+                    'qris_url' => null,
+                    'qr_string' => null,
+                    'va_number' => '111122223333',
+                    'biller_code' => null,
+                    'bill_key' => null,
+                    'expiry_time' => now()->addDay()->format('Y-m-d H:i:s'),
+                    'raw_response' => ['status_code' => '201'],
+                ]);
+            $mock->shouldReceive('cancelTransaction')->once()->with('KAEGGIE-SEQ-1');
+
+            $mock->shouldReceive('charge')
+                ->once()
+                ->withArgs(fn (Order $o, string $m) => $m === 'bni_va')
+                ->andReturn([
+                    'payment_reference' => 'KAEGGIE-SEQ-3',
+                    'transaction_id' => 'trx-seq-3',
+                    'payment_type' => 'bank_transfer',
+                    'qris_url' => null,
+                    'qr_string' => null,
+                    'va_number' => '444455556666',
+                    'biller_code' => null,
+                    'bill_key' => null,
+                    'expiry_time' => now()->addDay()->format('Y-m-d H:i:s'),
+                    'raw_response' => ['status_code' => '201'],
+                ]);
+            $mock->shouldReceive('cancelTransaction')->once()->with('KAEGGIE-SEQ-2');
+        });
+
+        $this->actingAs($owner)
+            ->post(route('orders.changePaymentMethod', $order), ['payment_method' => 'bca_va'])
+            ->assertRedirect(route('orders.show', $order));
+
+        $this->actingAs($owner)
+            ->post(route('orders.changePaymentMethod', $order), ['payment_method' => 'bni_va'])
+            ->assertRedirect(route('orders.show', $order));
+
+        $this->assertSame(1, $order->payments()->where('status', 'pending')->count());
+        $this->assertSame(2, $order->payments()->where('status', 'cancelled')->count());
+        $this->assertSame('KAEGGIE-SEQ-3', $order->fresh()->payment_reference);
+    }
+
+    public function test_webhook_on_cancelled_payment_reference_handles_settlement_and_cancel(): void
+    {
+        Config::set('services.midtrans.server_key', 'SB-Mid-server-test-key');
+
+        $owner = User::factory()->create();
+        $order = Order::create([
+            'user_id' => $owner->id,
+            'number' => 'ORDCAN001',
+            'total' => 250000,
+            'status' => 'pending',
+            'payment_method' => 'bca_va',
+            'payment_status' => 'pending',
+            'payment_reference' => 'KAEGGIE-NEW-ACTIVE',
+            'recipient_name' => 'Ibu Maya',
+            'address' => 'Jakarta',
+        ]);
+
+        $cancelledOld = Payment::create([
+            'order_id' => $order->id,
+            'order_code' => $order->number,
+            'midtrans_order_id' => 'KAEGGIE-OLD-CANCELLED-1',
+            'payment_method' => 'qris',
+            'gross_amount' => 250000,
+            'status' => 'cancelled',
+        ]);
+
+        $cancelledOld2 = Payment::create([
+            'order_id' => $order->id,
+            'order_code' => $order->number,
+            'midtrans_order_id' => 'KAEGGIE-OLD-CANCELLED-2',
+            'payment_method' => 'bni_va',
+            'gross_amount' => 250000,
+            'status' => 'cancelled',
+        ]);
+
+        // Cancel webhook on already-cancelled reference returns 200 Ignored
+        $cancelSig = hash('sha512', 'KAEGGIE-OLD-CANCELLED-2' . '202' . '250000.00' . 'SB-Mid-server-test-key');
+        $this->postJson('/api/payments/midtrans/webhook', [
+            'order_id' => 'KAEGGIE-OLD-CANCELLED-2',
+            'status_code' => '202',
+            'gross_amount' => '250000.00',
+            'transaction_status' => 'cancel',
+            'signature_key' => $cancelSig,
+        ])->assertOk()->assertJsonFragment(['message' => 'Ignored']);
+        $this->assertSame('cancelled', $cancelledOld2->fresh()->status);
+
+        // Settlement webhook on cancelled reference marks payment paid, marks order paid, and logs critical
+        Log::shouldReceive('critical')->once();
+        $settleSig = hash('sha512', 'KAEGGIE-OLD-CANCELLED-1' . '200' . '250000.00' . 'SB-Mid-server-test-key');
+        $this->postJson('/api/payments/midtrans/webhook', [
+            'order_id' => 'KAEGGIE-OLD-CANCELLED-1',
+            'status_code' => '200',
+            'gross_amount' => '250000.00',
+            'transaction_status' => 'settlement',
+            'transaction_id' => 'trx-late-1',
+            'payment_type' => 'qris',
+            'signature_key' => $settleSig,
+        ])->assertOk();
+
+        $this->assertSame('paid', $cancelledOld->fresh()->status);
+        $this->assertSame('paid', $order->fresh()->payment_status);
     }
 }

@@ -76,6 +76,7 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:payment-status')
         ->name('orders.paymentStatus');
     Route::post('orders/{order}/payment-method', [OrderController::class, 'changePaymentMethod'])
+        ->middleware('throttle:change-payment-method')
         ->name('orders.changePaymentMethod');
 });
 

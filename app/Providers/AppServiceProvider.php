@@ -32,6 +32,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(120)->by($request->ip());
         });
 
+        RateLimiter::for('change-payment-method', function (Request $request) {
+            return Limit::perMinute(5)->by($request->user()?->id ?: $request->ip());
+        });
+
         View::composer('*', function ($view) {
             $currencyService = app(CurrencyService::class);
 

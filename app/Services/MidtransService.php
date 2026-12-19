@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Midtrans\Config;
 use Midtrans\CoreApi;
@@ -55,7 +56,7 @@ class MidtransService
             throw new InvalidArgumentException("Metode pembayaran tidak didukung: {$method}");
         }
 
-        $orderId = 'KAEGGIE-' . $order->id . '-' . time();
+        $orderId = 'KAEGGIE-' . $order->id . '-' . time() . '-' . Str::lower(Str::random(6));
         $grossAmount = (int) round($order->total);
 
         if ($grossAmount <= 0) {
