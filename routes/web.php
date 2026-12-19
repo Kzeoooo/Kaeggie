@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\RatingController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
@@ -24,6 +25,9 @@ Route::get('/', function () {
 // Public product routes
 Route::get('/products', [ProductController::class, 'index'])->name('products.index');
 Route::get('/products/{product:slug}', [ProductController::class, 'show'])->name('products.show');
+Route::post('/products/{product:slug}/ratings', [RatingController::class, 'store'])
+    ->middleware('auth')
+    ->name('products.ratings.store');
 
 // Category routes
 Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
@@ -68,7 +72,9 @@ Route::middleware('auth')->group(function () {
 
     Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
-    Route::get('orders/{order}/payment-status', [OrderController::class, 'paymentStatus'])->name('orders.paymentStatus');
+    Route::get('orders/{order}/payment-status', [OrderController::class, 'paymentStatus'])
+        ->middleware('throttle:payment-status')
+        ->name('orders.paymentStatus');
 });
 
 // Currency global

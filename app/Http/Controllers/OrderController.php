@@ -36,9 +36,7 @@ class OrderController extends Controller
 
         if (($order->payment_status ?? 'pending') === 'pending' && ! empty($order->payment_reference)) {
             $cacheKey = 'midtrans_status_sync:' . $order->id;
-            $shouldSync = $request->boolean('force') || Cache::add($cacheKey, true, now()->addSeconds(3));
-
-            if ($shouldSync) {
+            if (Cache::add($cacheKey, true, now()->addSeconds(3))) {
                 try {
                     $statusPayload = $midtrans->checkTransactionStatus($order->payment_reference);
                     $order = $midtrans->syncOrderPaymentStatus($order, $statusPayload);

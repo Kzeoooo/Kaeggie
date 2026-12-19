@@ -28,6 +28,7 @@ npm ci && npm run build  # if frontend assets used
 - Set writable permissions for `storage/` and `bootstrap/cache/`.
 
 ## 6. Database
+- Set `ADMIN_EMAIL` dan `ADMIN_PASSWORD` di `.env` sebelum menjalankan seeder (jangan gunakan password default di lingkungan produksi; `AdminSeeder` akan menolak berjalan di `production` jika `ADMIN_PASSWORD` kosong).
 - Run migrations and seeders:
 ```bash
 php artisan migrate --force

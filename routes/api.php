@@ -41,4 +41,5 @@ Route::get('/categories', function () {
 });
 
 Route::post('/payments/midtrans/webhook', [PaymentWebhookController::class, 'handle'])
+	->middleware('throttle:midtrans-webhook')
 	->name('payments.midtrans.webhook');

@@ -33,6 +33,15 @@
             </div>
 
             <div>
+                <label class="block text-sm font-bold text-theme-dark mb-2">Stock</label>
+                <input type="number" step="1" min="0" name="stock"
+                       value="{{ old('stock', $product->stock ?? 0) }}"
+                       class="w-full border-theme-soft rounded-xl focus:ring-theme-main focus:border-theme-main py-3 px-4 bg-gray-50 focus:bg-white transition-colors"
+                       placeholder="0">
+                @error('stock')<p class="text-red-500 text-sm mt-1">{{ $message }}</p>@enderror
+            </div>
+
+            <div>
                 <label class="block text-sm font-bold text-theme-dark mb-2">Category</label>
                 <select name="category_id" 
                         class="w-full border-theme-soft rounded-xl focus:ring-theme-main focus:border-theme-main py-3 px-4 bg-gray-50 focus:bg-white transition-colors cursor-pointer">

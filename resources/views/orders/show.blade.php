@@ -279,8 +279,7 @@
             }
 
             try {
-                const url = isManual ? `${statusUrl}?force=1` : statusUrl;
-                const res = await fetch(url, {
+                const res = await fetch(statusUrl, {
                     headers: { 'Accept': 'application/json' },
                     credentials: 'same-origin'
                 });

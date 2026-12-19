@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Services\MidtransService;
 use Carbon\Carbon;
+use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -55,8 +56,9 @@ class CheckoutController extends Controller
             'payment_method.in' => 'Metode pembayaran yang dipilih tidak valid.',
         ]);
 
+        // Fase 1: Buat Order & OrderItem, validasi dan kurangi stok, lalu commit.
         try {
-            $order = DB::transaction(function () use ($user, $cart, $validated, $midtrans) {
+            $order = DB::transaction(function () use ($user, $cart, $validated) {
                 $order = Order::create([
                     'user_id' => $user->id,
                     'number' => Str::upper(Str::random(10)),
@@ -71,10 +73,17 @@ class CheckoutController extends Controller
 
                 $total = 0;
                 foreach ($cart as $productId => $qty) {
-                    $product = Product::find($productId);
+                    $qty = (int) $qty;
+                    $product = Product::whereKey($productId)->lockForUpdate()->first();
                     if (! $product) {
-                        continue;
+                        throw new DomainException('Produk dalam keranjang tidak ditemukan.');
                     }
+                    if ($qty <= 0 || (int) $product->stock < $qty) {
+                        throw new DomainException(
+                            'Stok produk "' . $product->name . '" tidak mencukupi (tersedia: ' . (int) $product->stock . ').'
+                        );
+                    }
+
                     $price = $product->price ?? 0;
                     $subtotal = $price * $qty;
                     $total += $subtotal;
@@ -85,13 +94,28 @@ class CheckoutController extends Controller
                         'quantity' => $qty,
                         'price' => $price,
                     ]);
+
+                    $product->decrement('stock', $qty);
                 }
 
                 $order->update(['total' => $total]);
-                $order->load('user');
 
-                $payment = $midtrans->charge($order, $validated['payment_method']);
+                return $order;
+            });
+        } catch (DomainException $e) {
+            return redirect()
+                ->back()
+                ->withInput()
+                ->withErrors($e->getMessage());
+        }
 
+        // Fase 2: Panggil Midtrans Core API di luar transaksi DB.
+        try {
+            $order->load('user');
+            $payment = $midtrans->charge($order, $validated['payment_method']);
+
+            // Fase 3: Simpan hasil charge ke Order & buat record Payment dalam transaksi kedua.
+            DB::transaction(function () use ($order, $payment, $validated) {
                 $expiresAt = ! empty($payment['expiry_time'])
                     ? Carbon::parse($payment['expiry_time'])
                     : null;
@@ -116,8 +140,6 @@ class CheckoutController extends Controller
                     'expired_at' => $expiresAt,
                     'raw_response' => $payment['raw_response'] ?? null,
                 ]);
-
-                return $order;
             });
 
             $request->session()->forget('cart');
@@ -126,16 +148,34 @@ class CheckoutController extends Controller
                 ->route('orders.show', ['order' => $order->id])
                 ->with('success', 'Pesanan berhasil dibuat. Silakan selesaikan pembayaran.');
         } catch (\Throwable $e) {
+            // Jika charge gagal, tandai order sebagai failed dan kembalikan stok.
+            DB::transaction(function () use ($order) {
+                $lockedOrder = Order::whereKey($order->id)->lockForUpdate()->first();
+                if ($lockedOrder && $lockedOrder->payment_status === 'pending') {
+                    $lockedOrder->update(['payment_status' => 'failed']);
+                    $lockedOrder->loadMissing('items');
+                    foreach ($lockedOrder->items as $item) {
+                        $product = Product::whereKey($item->product_id)->lockForUpdate()->first();
+                        if ($product) {
+                            $product->increment('stock', (int) $item->quantity);
+                        }
+                    }
+                }
+            });
+
             Log::error('Checkout Midtrans error', [
                 'user_id' => $user->id ?? null,
+                'order_id' => $order->id,
                 'method' => $validated['payment_method'] ?? null,
+                'exception' => get_class($e),
                 'error' => $e->getMessage(),
+                'trace' => Str::limit($e->getTraceAsString(), 1000),
             ]);
 
             return redirect()
                 ->back()
                 ->withInput()
-                ->withErrors('Gagal memproses pembayaran Midtrans: ' . $e->getMessage());
+                ->withErrors('Pembayaran gagal diproses. Silakan coba lagi atau pilih metode lain.');
         }
     }
 }

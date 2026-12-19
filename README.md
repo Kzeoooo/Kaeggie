@@ -1,152 +1,110 @@
 # Kaeggie Storefront (Laravel)
 
-Platform e-commerce perlengkapan bayi dan anak **Kaeggie** (Magic Pillow, Hugging Pillow dengan silicone teether, Coloring Bolster) dengan sistem autentikasi dan manajemen produk/kategori/order berbasis role `admin` dan `user`.
+Platform e-commerce perlengkapan bayi dan anak **Kaeggie** (*Magic Pillow*, *Hugging Pillow* dengan *silicone teether*, dan *Coloring Bolster*) berbasis Laravel 12 dengan manajemen produk, kategori, stok, ulasan/rating, order, serta integrasi pembayaran Midtrans Core API.
 
-## Ringkasan fitur
-- Autentikasi: register, login, logout, konfirmasi password, reset password
-- Role-based access: `admin` (Dashboard, Product, Category, Order, User), `user` (Home, Product List, Cart, Checkout, Profile)
-- CRUD: `User`, `Product`, `Category`, `Order`
-- Responsive UI (Tailwind/Bootstrap - pilih salah satu di kode)
-- Tests: feature tests untuk auth dan beberapa alur (jalankan `php artisan test`)
+## Tech Stack
+- **Backend**: PHP 8.2, Laravel 12
+- **Frontend**: Blade, Tailwind CSS v3, Alpine.js, Vite
+- **Database**: MySQL / SQLite
+- **Payment Gateway**: Midtrans Core API (`midtrans/midtrans-php` v2.6.2)
+- **Testing**: PHPUnit (`php artisan test`)
+
+## Ringkasan Fitur
+- **Autentikasi & Role**: Register, login, logout, konfirmasi password, serta pemisahan hak akses `admin` dan `user`.
+- **Storefront User**: Beranda, katalog & pencarian produk, detail produk + rating/ulasan, kategori, pemilihan mata uang (IDR, USD, EUR, JPY), keranjang dengan validasi stok, checkout multi-channel, dan riwayat pesanan.
+- **Panel Admin**: Dashboard ringkasan, CRUD Produk (termasuk stok) & Kategori, daftar pengguna, serta manajemen status pesanan.
+
+## Struktur Folder Singkat
+- `app/Http/Controllers/` — Controller storefront, cart, checkout, order, rating, webhook, serta subfolder `Admin/`
+- `app/Services/` — `MidtransService` (charge, status sync, verifikasi signature) & `CurrencyService`
+- `app/Models/` — `User`, `Category`, `Product`, `Order`, `OrderItem`, `Payment`, `Rating`
+- `database/migrations/` — Skema terstruktur per tabel (`users`, `categories`, `products`, `orders`, `order_items`, `ratings`, `payments`)
+- `resources/views/` — Tampilan Blade berbasis Tailwind CSS v3
+- `routes/` — `web.php`, `api.php`, `auth.php`
+- `tests/Feature/` — Pengujian fitur autentikasi, storefront, admin, rating, checkout, dan webhook Midtrans
 
 ## Prasyarat
-- PHP 8.1+ (disarankan 8.2)
+- PHP 8.2+
 - Composer
-- Node.js + npm/yarn (jika menggunakan assets frontend)
-- Database (MySQL/Postgres/SQLite)
+- Node.js 20+ & npm
+- Database (MySQL / SQLite)
 
-## Instalasi (pengembang)
-1. Clone repository
+## Instalasi Lokal
+1. Clone repository dan masuk ke direktori proyek:
+   ```bash
+   git clone <repo-url>
+   cd Kaeggie
+   ```
+2. Instal dependensi PHP dan frontend:
+   ```bash
+   composer install
+   npm install
+   ```
+3. Salin file environment dan generate application key:
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+4. Atur kredensial database dan Midtrans di `.env`, lalu jalankan migrasi dan seeder:
+   ```bash
+   php artisan migrate --seed
+   ```
+5. Build aset frontend dan jalankan server lokal:
+   ```bash
+   npm run build
+   php artisan serve
+   ```
 
+## Akun Demo & Admin Seeder
+Atur variabel berikut di `.env` sebelum menjalankan `AdminSeeder`:
+```env
+ADMIN_EMAIL=admin@kaeggie.com
+ADMIN_PASSWORD=password-aman-anda
+```
+Jalankan seeder admin:
 ```bash
-git clone <repo-url>
-cd Kaeggie
+php artisan db:seed --class=AdminSeeder
+```
+- Di environment `local` / `testing`, jika `ADMIN_EMAIL` atau `ADMIN_PASSWORD` belum diisi, seeder memakai fallback demo (`admin@example.com` / `12345678`).
+- **Peringatan Produksi**: Jangan pernah menggunakan password default di lingkungan produksi. Di environment `production`, `AdminSeeder` akan melempar exception jika `ADMIN_PASSWORD` kosong.
+
+## Pembayaran (Midtrans)
+Integrasi pembayaran menggunakan **Midtrans Core API** melalui `App\Services\MidtransService`.
+
+### Konfigurasi `.env`
+```env
+MIDTRANS_SERVER_KEY=SB-Mid-server-xxxxxxxxxxxxxxxxxxxx
+MIDTRANS_CLIENT_KEY=SB-Mid-client-xxxxxxxxxxxxxxxxxxxx
+MIDTRANS_IS_PRODUCTION=false
 ```
 
-2. Instal dependensi PHP
+### Metode Pembayaran yang Didukung (`MidtransService::SUPPORTED_METHODS`)
+- `qris` — QRIS Dinamis
+- `bca_va` — BCA Virtual Account
+- `bni_va` — BNI Virtual Account
+- `bri_va` — BRI Virtual Account
+- `mandiri_bill` — Mandiri Bill Payment (`echannel`)
 
-```bash
-composer install
-```
+### Pengaturan Webhook & Uji Coba Sandbox
+1. Masuk ke **Midtrans Dashboard (Sandbox)** → **Settings** → **Configuration**.
+2. Atur **Payment Notification URL** ke endpoint webhook aplikasi Anda:
+   ```text
+   https://<domain-atau-ngrok-anda>/api/payments/midtrans/webhook
+   ```
+3. Untuk pengujian di komputer lokal (`127.0.0.1:8000`):
+   - **Dengan ngrok**: jalankan `ngrok http 8000`, lalu tempel URL HTTPS ngrok ke Payment Notification URL di dashboard Midtrans.
+   - **Tanpa ngrok**: halaman detail pesanan (`/orders/{id}`) sudah dilengkapi *active status sync* otomatis (polling tiap 4 detik + tombol **Cek Status Pembayaran**) yang langsung memeriksa status ke API Midtrans setelah Anda membayar di [Midtrans Sandbox Simulator](https://simulator.sandbox.midtrans.com/).
 
-3. Copy environment
-
-```bash
-cp .env.example .env
-php artisan key:generate
-```
-
-4. Atur kredensial database di `.env` lalu jalankan migrasi dan seeder
-
-```bash
-php artisan migrate --seed
-```
-
-5. (Opsional) Build frontend
-
-```bash
-npm ci
-npm run build
-```
-
-6. Jalankan server development
-
-```bash
-php artisan serve
-```
-
-## Menjalankan test
-
+## Menjalankan Test
 ```bash
 php artisan test
 ```
 
-## Contoh akun demo
-- Admin: buat melalui seeder atau tinker. Contoh membuat via tinker:
+## Deployment
+Lihat [DEPLOY.md](DEPLOY.md) untuk checklist deployment ke server produksi.
 
-```bash
-php artisan tinker
->>> \App\Models\User::factory()->create(["email" => "admin@example.com", "role" => "admin", "password" => bcrypt('password')]);
-```
+## Status Proyek
+Aplikasi dalam tahap pengembangan aktif (*pre-release*). Skema migrasi telah dikonsolidasikan satu file per tabel; jika Anda memperbarui dari database lama, jalankan `php artisan migrate:fresh --seed`.
 
-Ganti atribut sesuai struktur `User` di projek.
-
-## Struktur penting
-- Routes: `routes/web.php` (halaman publik dan dashboard), `routes/auth.php` (auth routes)
-- Controllers: `app/Http/Controllers/Auth` (auth controllers), controllers untuk `Product`, `Category`, `Order`, `User` berada di `app/Http/Controllers`
-- Requests/Validation: `app/Http/Requests`
-- Views: `resources/views`
-- Migrations: `database/migrations`
- 
-## Deployment singkat
-Lihat `DEPLOY.md` untuk checklist deploy ke server produksi.
-
-## Catatan tugas
-- Fokuskan penilaian ke fitur yang diminta: autentikasi, role-based access, CRUD minimal 3 entitas (user, product, category, order), responsive UI, dan dokumentasi (`README.md`).
-- CI/CD dan deploy otomatis berguna tapi tidak wajib untuk tugas; biarkan atau hapus workflow `.github/workflows/deploy.yml` jika ingin repo lebih sederhana.
-
-## Saran lanjut
-- Tambahkan seeder untuk admin/user default untuk demo.
-- Siapkan beberapa screenshot di `README.md` atau `docs/` untuk penilaian.
-
----
-Jika mau, saya bisa: menambahkan seeder contoh untuk admin/user (pilih 3), atau menambahkan screenshot contoh ke `README.md`.
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
-
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
-
-## About Laravel
-
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
-
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
-
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-## Laravel Sponsors
-
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
-
-### Premium Partners
-
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Screenshot
+Letakkan screenshot tampilan storefront, checkout, dan admin dashboard pada folder `docs/` (misalnya `docs/storefront.png`, `docs/checkout.png`, `docs/order-receipt.png`).

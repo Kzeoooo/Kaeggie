@@ -8,12 +8,6 @@ use Illuminate\Http\Request;
 
 class OrderController extends Controller
 {
-    public function __construct()
-    {
-        $this->middleware('auth');
-        $this->middleware(\App\Http\Middleware\AdminMiddleware::class);
-    }
-
     public function index(Request $request)
     {
         $query = Order::with(['user', 'items.product'])->latest();

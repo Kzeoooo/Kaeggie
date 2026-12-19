@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\Product;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Midtrans\Config;
@@ -233,12 +234,24 @@ class MidtransService
                 return $lockedOrder;
             }
 
+            $previousStatus = $lockedOrder->payment_status;
             $paidAt = $newStatus === 'paid' ? ($lockedOrder->paid_at ?? now()) : $lockedOrder->paid_at;
 
             $lockedOrder->update([
                 'payment_status' => $newStatus,
                 'paid_at' => $paidAt,
             ]);
+
+            // Kembalikan stok secara idempoten hanya saat transisi dari pending -> expired / failed
+            if ($previousStatus === 'pending' && in_array($newStatus, ['expired', 'failed'], true)) {
+                $lockedOrder->loadMissing('items');
+                foreach ($lockedOrder->items as $item) {
+                    $product = Product::whereKey($item->product_id)->lockForUpdate()->first();
+                    if ($product) {
+                        $product->increment('stock', (int) $item->quantity);
+                    }
+                }
+            }
 
             if ($payment && $payment->status !== 'paid') {
                 $payment->update([

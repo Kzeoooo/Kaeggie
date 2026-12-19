@@ -18,7 +18,7 @@ class CheckoutAndPaymentTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function createSampleProduct(): Product
+    private function createSampleProduct(int $stock = 10): Product
     {
         $category = Category::create([
             'name' => 'Sleep Gear',
@@ -30,6 +30,7 @@ class CheckoutAndPaymentTest extends TestCase
             'slug' => 'magic-pillow',
             'description' => 'Bantal tidur ergonomis bayi & anak',
             'price' => 250000,
+            'stock' => $stock,
             'category_id' => $category->id,
         ]);
     }
@@ -201,20 +202,21 @@ class CheckoutAndPaymentTest extends TestCase
             ->assertSee('998877665544');
     }
 
-    public function test_checkout_rolls_back_when_midtrans_charge_fails(): void
+    public function test_checkout_marks_order_failed_restores_stock_and_hides_internal_error_when_midtrans_charge_fails(): void
     {
         $user = User::factory()->create();
-        $product = $this->createSampleProduct();
+        $product = $this->createSampleProduct(5);
+        $secretError = 'SECRET_INTERNAL_KEY_12345_SQL_DETAIL';
 
-        $this->mock(MidtransService::class, function (MockInterface $mock) {
+        $this->mock(MidtransService::class, function (MockInterface $mock) use ($secretError) {
             $mock->shouldReceive('charge')
                 ->once()
-                ->andThrow(new RuntimeException('Midtrans sandbox timeout'));
+                ->andThrow(new RuntimeException($secretError));
         });
 
         $response = $this->actingAs($user)
             ->from('/checkout')
-            ->withSession(['cart' => [$product->id => 1]])
+            ->withSession(['cart' => [$product->id => 2]])
             ->post('/checkout', [
                 'recipient_name' => 'Ibu Rina',
                 'address' => 'Surabaya',
@@ -223,9 +225,18 @@ class CheckoutAndPaymentTest extends TestCase
 
         $response->assertRedirect('/checkout');
         $response->assertSessionHasErrors();
-        $this->assertDatabaseCount('orders', 0);
-        $this->assertDatabaseCount('order_items', 0);
-        $this->assertSame(1, session('cart.' . $product->id));
+
+        $errors = session('errors')->all();
+        $joinedErrors = implode(' ', $errors);
+        $this->assertStringContainsString('Pembayaran gagal diproses.', $joinedErrors);
+        $this->assertStringNotContainsString($secretError, $joinedErrors);
+
+        $order = Order::first();
+        $this->assertNotNull($order);
+        $this->assertSame('failed', $order->payment_status);
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertSame(5, $product->fresh()->stock);
+        $this->assertSame(2, session('cart.' . $product->id));
     }
 
     public function test_midtrans_webhook_validates_signature_and_updates_payment_status_idempotently(): void
@@ -303,9 +314,9 @@ class CheckoutAndPaymentTest extends TestCase
 
     public function test_payment_status_polling_endpoint_authorizes_owner_and_admin_only(): void
     {
-        $owner = User::factory()->create(['role' => 'user']);
-        $otherUser = User::factory()->create(['role' => 'user']);
-        $admin = User::factory()->create(['role' => 'admin']);
+        $owner = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $admin = User::factory()->admin()->create();
 
         $order = Order::create([
             'user_id' => $owner->id,
@@ -336,7 +347,7 @@ class CheckoutAndPaymentTest extends TestCase
 
     public function test_payment_status_endpoint_actively_syncs_pending_order_with_midtrans(): void
     {
-        $owner = User::factory()->create(['role' => 'user']);
+        $owner = User::factory()->create();
         $order = Order::create([
             'user_id' => $owner->id,
             'number' => 'ORDSYNC001',
@@ -372,7 +383,7 @@ class CheckoutAndPaymentTest extends TestCase
         });
 
         $this->actingAs($owner)
-            ->getJson(route('orders.paymentStatus', $order) . '?force=1')
+            ->getJson(route('orders.paymentStatus', $order))
             ->assertOk()
             ->assertJsonFragment(['payment_status' => 'paid']);
 
@@ -383,5 +394,167 @@ class CheckoutAndPaymentTest extends TestCase
         $this->assertSame('paid', $payment->status);
         $this->assertSame('trx-sync-88', $payment->transaction_id);
         $this->assertNotNull($payment->paid_at);
+    }
+
+    public function test_cart_and_checkout_reject_insufficient_stock(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->createSampleProduct(2);
+
+        $this->actingAs($user)
+            ->from('/products')
+            ->post('/cart/add', ['product_id' => $product->id, 'qty' => 5])
+            ->assertRedirect('/products')
+            ->assertSessionHasErrors();
+
+        $this->assertNull(session('cart.' . $product->id));
+
+        $response = $this->actingAs($user)
+            ->from('/checkout')
+            ->withSession(['cart' => [$product->id => 5]])
+            ->post('/checkout', [
+                'recipient_name' => 'Ibu Sari',
+                'address' => 'Jakarta',
+                'payment_method' => 'qris',
+            ]);
+
+        $response->assertRedirect('/checkout');
+        $response->assertSessionHasErrors();
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertSame(2, $product->fresh()->stock);
+    }
+
+    public function test_checkout_decrements_stock_and_expired_webhook_restores_stock_idempotently(): void
+    {
+        Config::set('services.midtrans.server_key', 'SB-Mid-server-test-key');
+
+        $user = User::factory()->create();
+        $product = $this->createSampleProduct(10);
+
+        $this->mock(MidtransService::class, function (MockInterface $mock) {
+            $mock->shouldReceive('charge')
+                ->once()
+                ->andReturn([
+                    'payment_reference' => 'KAEGGIE-STOCK-1',
+                    'transaction_id' => 'trx-stock-1',
+                    'payment_type' => 'qris',
+                    'qris_url' => 'https://api.sandbox.midtrans.com/v2/qris/qr-code.png',
+                    'qr_string' => null,
+                    'va_number' => null,
+                    'biller_code' => null,
+                    'bill_key' => null,
+                    'expiry_time' => now()->addMinutes(15)->format('Y-m-d H:i:s'),
+                    'raw_response' => ['status_code' => '201'],
+                ]);
+        })->makePartial();
+
+        $this->actingAs($user)
+            ->withSession(['cart' => [$product->id => 3]])
+            ->post('/checkout', [
+                'recipient_name' => 'Ibu Sari',
+                'address' => 'Jakarta',
+                'payment_method' => 'qris',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(7, $product->fresh()->stock);
+
+        $order = Order::where('payment_reference', 'KAEGGIE-STOCK-1')->firstOrFail();
+        $signature = hash(
+            'sha512',
+            $order->payment_reference . '202' . '750000.00' . 'SB-Mid-server-test-key'
+        );
+
+        // First expire webhook restores 3 units -> stock = 10
+        $this->postJson('/api/payments/midtrans/webhook', [
+            'order_id' => $order->payment_reference,
+            'status_code' => '202',
+            'gross_amount' => '750000.00',
+            'transaction_status' => 'expire',
+            'signature_key' => $signature,
+        ])->assertOk();
+
+        $this->assertSame('expired', $order->fresh()->payment_status);
+        $this->assertSame(10, $product->fresh()->stock);
+
+        // Duplicate expire webhook must NOT restore stock twice
+        $this->postJson('/api/payments/midtrans/webhook', [
+            'order_id' => $order->payment_reference,
+            'status_code' => '202',
+            'gross_amount' => '750000.00',
+            'transaction_status' => 'expire',
+            'signature_key' => $signature,
+        ])->assertOk();
+
+        $this->assertSame(10, $product->fresh()->stock);
+    }
+
+    public function test_payment_status_endpoint_is_rate_limited_to_30_requests_per_minute(): void
+    {
+        $owner = User::factory()->create();
+        $order = Order::create([
+            'user_id' => $owner->id,
+            'number' => 'ORDRATE001',
+            'total' => 250000,
+            'status' => 'pending',
+            'payment_method' => 'qris',
+            'payment_status' => 'paid',
+            'paid_at' => now(),
+            'recipient_name' => 'Ibu Maya',
+            'address' => 'Jakarta',
+        ]);
+
+        for ($i = 0; $i < 30; $i++) {
+            $this->actingAs($owner)
+                ->getJson(route('orders.paymentStatus', $order))
+                ->assertOk();
+        }
+
+        $this->actingAs($owner)
+            ->getJson(route('orders.paymentStatus', $order))
+            ->assertStatus(429);
+    }
+
+    public function test_midtrans_webhook_returns_404_for_unknown_order_and_handles_cancel_and_deny(): void
+    {
+        Config::set('services.midtrans.server_key', 'SB-Mid-server-test-key');
+
+        $unknownRef = 'KAEGGIE-UNKNOWN-999';
+        $unknownSig = hash('sha512', $unknownRef . '200' . '100000.00' . 'SB-Mid-server-test-key');
+
+        $this->postJson('/api/payments/midtrans/webhook', [
+            'order_id' => $unknownRef,
+            'status_code' => '200',
+            'gross_amount' => '100000.00',
+            'transaction_status' => 'settlement',
+            'signature_key' => $unknownSig,
+        ])->assertStatus(404);
+
+        $user = User::factory()->create();
+        foreach (['cancel', 'deny'] as $index => $status) {
+            $ref = 'KAEGGIE-FAIL-' . $index;
+            $order = Order::create([
+                'user_id' => $user->id,
+                'number' => 'ORDFAIL00' . $index,
+                'total' => 150000,
+                'status' => 'pending',
+                'payment_method' => 'qris',
+                'payment_status' => 'pending',
+                'payment_reference' => $ref,
+                'recipient_name' => 'Ibu Test',
+                'address' => 'Jakarta',
+            ]);
+
+            $sig = hash('sha512', $ref . '202' . '150000.00' . 'SB-Mid-server-test-key');
+            $this->postJson('/api/payments/midtrans/webhook', [
+                'order_id' => $ref,
+                'status_code' => '202',
+                'gross_amount' => '150000.00',
+                'transaction_status' => $status,
+                'signature_key' => $sig,
+            ])->assertOk();
+
+            $this->assertSame('failed', $order->fresh()->payment_status);
+        }
     }
 }

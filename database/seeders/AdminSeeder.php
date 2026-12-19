@@ -5,7 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Schema;
+use RuntimeException;
 
 class AdminSeeder extends Seeder
 {
@@ -16,16 +16,27 @@ class AdminSeeder extends Seeder
      */
     public function run(): void
     {
+        $email = config('services.admin.email');
+        $password = config('services.admin.password');
+
+        if (app()->environment('production') && empty($password)) {
+            throw new RuntimeException(
+                'ADMIN_PASSWORD wajib diisi di environment production sebelum menjalankan AdminSeeder.'
+            );
+        }
+
+        $email = $email ?: 'admin@example.com';
+        $password = $password ?: '12345678';
+
         $admin = User::updateOrCreate(
-            ['email' => 'admin@example.com'],
+            ['email' => $email],
             [
                 'name' => 'Admin',
-                'password' => bcrypt('12345678'),
+                'password' => bcrypt($password),
             ]
         );
 
-        // If 'role' column exists, set role to 'admin'
-        if (Schema::hasColumn('users', 'role')) {
+        if ($admin->role !== 'admin') {
             $admin->role = 'admin';
             $admin->save();
         }

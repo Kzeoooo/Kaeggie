@@ -114,7 +114,7 @@ class StorefrontTest extends TestCase
 
     public function test_authenticated_user_can_view_dashboard(): void
     {
-        $user = User::factory()->create(['role' => 'user']);
+        $user = User::factory()->create();
 
         $this->actingAs($user)
             ->get('/dashboard')

@@ -122,7 +122,7 @@
                             </a>
                         </h3>
 
-                        <p class="text-xl font-black text-theme-main mb-6">
+                        <p class="text-xl font-black text-theme-main mb-2">
                             @if(($currency ?? 'IDR') === 'IDR')
                                 Rp {{ number_format($product->price, 0, ',', '.') }}
                             @else
@@ -130,27 +130,42 @@
                             @endif
                         </p>
 
+                        <p class="text-xs font-bold mb-4">
+                            @if((int) $product->stock > 0)
+                                <span class="text-theme-dark">Stok: {{ $product->stock }}</span>
+                            @else
+                                <span class="text-red-600">Stok habis</span>
+                            @endif
+                        </p>
+
                         <div class="mt-auto pt-4 border-t border-gray-100">
                             @auth
-                                <form action="{{ route('cart.add') }}" method="POST" class="flex gap-2">
-                                    @csrf
-                                    <input type="hidden" name="product_id" value="{{ $product->id }}">
+                                @if((int) $product->stock > 0)
+                                    <form action="{{ route('cart.add') }}" method="POST" class="flex gap-2">
+                                        @csrf
+                                        <input type="hidden" name="product_id" value="{{ $product->id }}">
 
-                                    <input
-                                        type="number"
-                                        name="qty"
-                                        value="1"
-                                        min="1"
-                                        class="w-14 text-center bg-gray-50 border-transparent rounded-xl focus:bg-white focus:border-theme-main focus:ring-0 font-bold text-gray-600"
-                                    >
+                                        <input
+                                            type="number"
+                                            name="qty"
+                                            value="1"
+                                            min="1"
+                                            max="{{ min(99, (int) $product->stock) }}"
+                                            class="w-14 text-center bg-gray-50 border-transparent rounded-xl focus:bg-white focus:border-theme-main focus:ring-0 font-bold text-gray-600"
+                                        >
 
-                                    <button class="flex-1 bg-theme-dark text-white font-bold py-3 rounded-xl hover:bg-theme-main transition-colors flex items-center justify-center gap-2 group/btn">
-                                        <span>Add</span>
-                                        <svg class="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
-                                        </svg>
+                                        <button class="flex-1 bg-theme-dark text-white font-bold py-3 rounded-xl hover:bg-theme-main transition-colors flex items-center justify-center gap-2 group/btn">
+                                            <span>Add</span>
+                                            <svg class="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+                                            </svg>
+                                        </button>
+                                    </form>
+                                @else
+                                    <button type="button" disabled class="w-full bg-gray-200 text-gray-500 font-bold py-3 rounded-xl cursor-not-allowed">
+                                        Stok habis
                                     </button>
-                                </form>
+                                @endif
                             @else
                                 <a href="{{ route('login') }}" class="block w-full text-center py-3 border border-theme-soft rounded-xl text-sm font-bold text-gray-500 hover:text-theme-dark hover:border-theme-dark transition-colors">
                                     Login to Buy

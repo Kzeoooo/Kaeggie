@@ -12,12 +12,6 @@ use Illuminate\Support\Facades\Storage; // Pastikan ini ada
 
 class ProductController extends Controller
 {
-    public function __construct()
-    {
-        $this->middleware('auth');
-        $this->middleware(\App\Http\Middleware\AdminMiddleware::class);
-    }
-
     public function index(Request $request)
     {
         $query = Product::with('category')->latest();

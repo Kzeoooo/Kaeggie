@@ -15,17 +15,56 @@ class AdminManagementTest extends TestCase
 
     public function test_non_admin_cannot_access_admin_routes(): void
     {
-        $user = User::factory()->create(['role' => 'user']);
+        $category = Category::create(['name' => 'Sleep Gear', 'slug' => 'sleep-gear']);
+        $product = Product::create([
+            'name' => 'Magic Pillow',
+            'slug' => 'magic-pillow',
+            'price' => 250000,
+            'stock' => 10,
+            'category_id' => $category->id,
+        ]);
+        $customer = User::factory()->create();
+        $order = Order::create([
+            'user_id' => $customer->id,
+            'number' => 'ORD403TEST',
+            'total' => 250000,
+            'status' => 'pending',
+            'recipient_name' => 'Ibu Test',
+            'address' => 'Jakarta',
+        ]);
+
+        // Guest redirected to login on all admin routes
+        $this->get('/admin/products')->assertRedirect('/login');
+        $this->get('/admin/categories')->assertRedirect('/login');
+        $this->get('/admin/orders')->assertRedirect('/login');
+        $this->get('/admin/users')->assertRedirect('/login');
+
+        // Regular user gets 403 on every admin route
+        $user = User::factory()->create();
 
         $this->actingAs($user)->get('/admin/products')->assertStatus(403);
+        $this->actingAs($user)->get('/admin/products/create')->assertStatus(403);
+        $this->actingAs($user)->post('/admin/products', [])->assertStatus(403);
+        $this->actingAs($user)->get('/admin/products/' . $product->id . '/edit')->assertStatus(403);
+        $this->actingAs($user)->put('/admin/products/' . $product->id, [])->assertStatus(403);
+        $this->actingAs($user)->delete('/admin/products/' . $product->id)->assertStatus(403);
+
         $this->actingAs($user)->get('/admin/categories')->assertStatus(403);
-        $this->actingAs($user)->get('/admin/orders')->assertStatus(403);
+        $this->actingAs($user)->get('/admin/categories/create')->assertStatus(403);
+        $this->actingAs($user)->post('/admin/categories', [])->assertStatus(403);
+        $this->actingAs($user)->get('/admin/categories/' . $category->id . '/edit')->assertStatus(403);
+        $this->actingAs($user)->put('/admin/categories/' . $category->id, [])->assertStatus(403);
+        $this->actingAs($user)->delete('/admin/categories/' . $category->id)->assertStatus(403);
+
         $this->actingAs($user)->get('/admin/users')->assertStatus(403);
+        $this->actingAs($user)->get('/admin/orders')->assertStatus(403);
+        $this->actingAs($user)->get('/admin/orders/' . $order->id)->assertStatus(403);
+        $this->actingAs($user)->patch('/admin/orders/' . $order->id . '/status', ['status' => 'processing'])->assertStatus(403);
     }
 
     public function test_admin_can_manage_categories_and_products(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
+        $admin = User::factory()->admin()->create();
 
         // Create category
         $this->actingAs($admin)
@@ -40,6 +79,7 @@ class AdminManagementTest extends TestCase
                 'name' => 'Kaeggie Travel Pillow',
                 'description' => 'Bantal travel nyaman untuk anak',
                 'price' => 199000,
+                'stock' => 15,
                 'category_id' => $category->id,
             ])
             ->assertRedirect('/admin/products');
@@ -52,6 +92,7 @@ class AdminManagementTest extends TestCase
                 'name' => 'Kaeggie Travel Pillow Pro',
                 'description' => 'Bantal travel ergonomis',
                 'price' => 219000,
+                'stock' => 20,
                 'category_id' => $category->id,
             ])
             ->assertRedirect('/admin/products');
@@ -73,7 +114,7 @@ class AdminManagementTest extends TestCase
 
     public function test_admin_can_view_users_and_update_order_status(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
+        $admin = User::factory()->admin()->create();
         $customer = User::factory()->create(['role' => 'user']);
 
         $order = Order::create([

@@ -39,8 +39,13 @@
                                     {{ $product->category->name }}
                                 </span>
                             @endif
+                            @php
+                                $avgRating = $product->ratings->avg('rating');
+                                $ratingCount = $product->ratings->count();
+                            @endphp
                             <div class="flex items-center text-yellow-400 text-sm">
-                                ★★★★★ <span class="text-gray-400 ml-2 text-xs font-medium">(New Arrival)</span>
+                                ★ <span class="text-theme-dark font-bold ml-1">{{ $avgRating ? number_format($avgRating, 1) : 'Belum ada rating' }}</span>
+                                <span class="text-gray-400 ml-2 text-xs font-medium">({{ $ratingCount }} ulasan)</span>
                             </div>
                         </div>
 
@@ -51,6 +56,17 @@
                         <p class="text-3xl font-bold text-theme-main">
                             Rp {{ number_format($product->price, 0, ',', '.') }}
                         </p>
+                        <div class="mt-3">
+                            @if((int) $product->stock > 0)
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-teal-50 text-theme-dark border border-theme-soft">
+                                    Stok tersedia: {{ $product->stock }}
+                                </span>
+                            @else
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-red-50 text-red-600 border border-red-200">
+                                    Stok habis
+                                </span>
+                            @endif
+                        </div>
                     </div>
 
                     <div class="prose prose-stone text-gray-600 leading-relaxed border-t border-b border-theme-soft py-6">
@@ -59,24 +75,30 @@
 
                     <div class="pt-2">
                         @auth
-                            <form action="{{ route('cart.add') }}" method="POST" class="space-y-6">
-                                @csrf
-                                <input type="hidden" name="product_id" value="{{ $product->id }}">
-                                
-                                <div>
-                                    <label class="block text-sm font-bold text-theme-dark mb-2 uppercase tracking-wide">Quantity</label>
-                                    <div class="flex items-center w-40 border border-theme-soft rounded-xl bg-white overflow-hidden shadow-sm">
-                                        <button type="button" onclick="this.parentNode.querySelector('input[type=number]').stepDown()" class="w-12 h-12 flex items-center justify-center text-gray-500 hover:bg-theme-bg hover:text-theme-dark transition-colors font-bold text-xl">-</button>
-                                        <input type="number" name="qty" value="1" min="1" class="w-full h-12 text-center border-none focus:ring-0 text-theme-dark font-black text-lg appearance-none bg-transparent">
-                                        <button type="button" onclick="this.parentNode.querySelector('input[type=number]').stepUp()" class="w-12 h-12 flex items-center justify-center text-gray-500 hover:bg-theme-bg hover:text-theme-dark transition-colors font-bold text-xl">+</button>
+                            @if((int) $product->stock > 0)
+                                <form action="{{ route('cart.add') }}" method="POST" class="space-y-6">
+                                    @csrf
+                                    <input type="hidden" name="product_id" value="{{ $product->id }}">
+                                    
+                                    <div>
+                                        <label class="block text-sm font-bold text-theme-dark mb-2 uppercase tracking-wide">Quantity</label>
+                                        <div class="flex items-center w-40 border border-theme-soft rounded-xl bg-white overflow-hidden shadow-sm">
+                                            <button type="button" onclick="this.parentNode.querySelector('input[type=number]').stepDown()" class="w-12 h-12 flex items-center justify-center text-gray-500 hover:bg-theme-bg hover:text-theme-dark transition-colors font-bold text-xl">-</button>
+                                            <input type="number" name="qty" value="1" min="1" max="{{ min(99, (int) $product->stock) }}" class="w-full h-12 text-center border-none focus:ring-0 text-theme-dark font-black text-lg appearance-none bg-transparent">
+                                            <button type="button" onclick="this.parentNode.querySelector('input[type=number]').stepUp()" class="w-12 h-12 flex items-center justify-center text-gray-500 hover:bg-theme-bg hover:text-theme-dark transition-colors font-bold text-xl">+</button>
+                                        </div>
                                     </div>
-                                </div>
 
-                                <button type="submit" class="w-full md:w-auto min-w-[200px] bg-theme-dark text-white font-bold text-lg py-4 px-8 rounded-2xl shadow-xl hover:bg-theme-main hover:-translate-y-1 transition-all duration-300 flex items-center justify-center gap-3">
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
-                                    Add to Cart
+                                    <button type="submit" class="w-full md:w-auto min-w-[200px] bg-theme-dark text-white font-bold text-lg py-4 px-8 rounded-2xl shadow-xl hover:bg-theme-main hover:-translate-y-1 transition-all duration-300 flex items-center justify-center gap-3">
+                                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+                                        Add to Cart
+                                    </button>
+                                </form>
+                            @else
+                                <button type="button" disabled class="w-full md:w-auto min-w-[200px] bg-gray-200 text-gray-500 font-bold text-lg py-4 px-8 rounded-2xl cursor-not-allowed flex items-center justify-center gap-3">
+                                    Stok Habis
                                 </button>
-                            </form>
+                            @endif
                         @else
                             <div class="bg-gray-50 border border-gray-200 rounded-2xl p-6 text-center">
                                 <p class="text-gray-600 mb-4">Ingin menghadirkan kenyamanan ini untuk si kecil?</p>
@@ -108,6 +130,76 @@
                         </div>
                     </div>
 
+                </div>
+            </div>
+
+            {{-- ULASAN & RATING PRODUK --}}
+            <div class="mt-16 pt-12 border-t border-theme-soft grid grid-cols-1 lg:grid-cols-3 gap-10">
+                <div class="lg:col-span-1">
+                    <div class="bg-white p-6 rounded-3xl border border-theme-soft shadow-sm">
+                        <h2 class="text-xl font-black text-theme-dark mb-2">Tulis Ulasan</h2>
+                        <p class="text-sm text-gray-500 mb-5">Bagikan pengalaman Bunda menggunakan produk ini.</p>
+
+                        @if(session('status'))
+                            <div class="mb-4 p-3 rounded-xl bg-teal-50 border border-teal-200 text-theme-dark text-sm font-medium">
+                                {{ session('status') }}
+                            </div>
+                        @endif
+
+                        @if($errors->any())
+                            <div class="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-sm">
+                                {{ $errors->first() }}
+                            </div>
+                        @endif
+
+                        @auth
+                            <form action="{{ route('products.ratings.store', $product) }}" method="POST" class="space-y-4">
+                                @csrf
+                                <div>
+                                    <label for="rating" class="block text-sm font-bold text-theme-dark mb-1">Rating</label>
+                                    <select id="rating" name="rating" required class="w-full rounded-xl border-theme-soft focus:border-theme-main focus:ring-theme-main bg-gray-50">
+                                        <option value="5">★★★★★ (5 - Sangat Nyaman)</option>
+                                        <option value="4">★★★★☆ (4 - Nyaman)</option>
+                                        <option value="3">★★★☆☆ (3 - Cukup)</option>
+                                        <option value="2">★★☆☆☆ (2 - Kurang)</option>
+                                        <option value="1">★☆☆☆☆ (1 - Tidak Cocok)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="comment" class="block text-sm font-bold text-theme-dark mb-1">Komentar (Opsional)</label>
+                                    <textarea id="comment" name="comment" rows="3" maxlength="1000" placeholder="Ceritakan kualitas bahan atau kenyamanan si kecil..." class="w-full rounded-xl border-theme-soft focus:border-theme-main focus:ring-theme-main bg-gray-50">{{ old('comment') }}</textarea>
+                                </div>
+                                <button type="submit" class="w-full py-3 bg-theme-dark text-white font-bold rounded-xl hover:bg-theme-main transition-colors">
+                                    Kirim Rating
+                                </button>
+                            </form>
+                        @else
+                            <a href="{{ route('login') }}" class="block w-full text-center py-3 bg-theme-bg text-theme-dark font-bold rounded-xl border border-theme-soft hover:bg-theme-main hover:text-white transition-colors">
+                                Login untuk Memberi Rating
+                            </a>
+                        @endauth
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2 space-y-4">
+                    <h2 class="text-xl font-black text-theme-dark">Ulasan Orang Tua ({{ $ratingCount }})</h2>
+
+                    @forelse($product->ratings as $rating)
+                        <div class="bg-white p-5 rounded-2xl border border-theme-soft shadow-sm">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="font-bold text-theme-dark">{{ $rating->user->name ?? 'Pelanggan Kaeggie' }}</span>
+                                <span class="text-yellow-400 text-sm font-bold">{{ str_repeat('★', (int) $rating->rating) }}{{ str_repeat('☆', 5 - (int) $rating->rating) }}</span>
+                            </div>
+                            @if($rating->comment)
+                                <p class="text-gray-600 text-sm leading-relaxed">{{ $rating->comment }}</p>
+                            @endif
+                            <p class="text-xs text-gray-400 mt-2">{{ $rating->created_at->format('d M Y') }}</p>
+                        </div>
+                    @empty
+                        <div class="bg-white p-8 rounded-2xl border border-dashed border-theme-soft text-center text-gray-500 text-sm">
+                            Belum ada ulasan untuk produk ini. Jadilah yang pertama memberikan rating!
+                        </div>
+                    @endforelse
                 </div>
             </div>
         </div>

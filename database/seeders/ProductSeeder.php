@@ -89,6 +89,7 @@ class ProductSeeder extends Seeder
                     'name' => $s['name'],
                     'description' => $s['description'],
                     'price' => $s['price'],
+                    'stock' => $s['stock'] ?? 20,
                     'category_id' => $category?->id,
                     'image' => $s['image'] ?? null,
                 ]

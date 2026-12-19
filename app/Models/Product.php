@@ -15,12 +15,22 @@ class Product extends Model
         'slug',
         'description',
         'price',
+        'stock',
         'image',
         'category_id',
+    ];
+
+    protected $casts = [
+        'stock' => 'integer',
     ];
 
     public function category()
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function ratings()
+    {
+        return $this->hasMany(Rating::class);
     }
 }

@@ -56,7 +56,7 @@ class ProductController extends Controller
     {
         $currency = $currencyService->getCurrentCurrency();
 
-        $product->load('category');
+        $product->load(['category', 'ratings' => fn ($q) => $q->with('user')->latest()]);
 
         $result = $currencyService->getRate($currency);
         $rate = $result['rate'];

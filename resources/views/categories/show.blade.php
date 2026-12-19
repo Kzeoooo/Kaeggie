@@ -53,22 +53,35 @@
                         </a>
                     </h2>
 
-                    <p class="mb-4 text-lg font-semibold text-gray-600">
+                    <p class="mb-2 text-lg font-semibold text-gray-600">
                         Rp {{ number_format($product->price, 0, ',', '.') }}
+                    </p>
+                    <p class="mb-4 text-xs font-bold">
+                        @if((int) $product->stock > 0)
+                            <span class="text-theme-main">Stok: {{ $product->stock }}</span>
+                        @else
+                            <span class="text-red-600">Stok habis</span>
+                        @endif
                     </p>
 
                     <div class="pt-4 mt-auto border-t border-gray-100">
                         @auth
-                            <form action="{{ route('cart.add') }}" method="POST" class="flex items-center w-full gap-2">
-                                @csrf
-                                <input type="hidden" name="product_id" value="{{ $product->id }}">
-                                <input type="number" name="qty" value="1" min="1"
-                                       class="w-16 p-2 text-center rounded-lg border-theme-soft focus:ring-theme-main focus:border-theme-main">
+                            @if((int) $product->stock > 0)
+                                <form action="{{ route('cart.add') }}" method="POST" class="flex items-center w-full gap-2">
+                                    @csrf
+                                    <input type="hidden" name="product_id" value="{{ $product->id }}">
+                                    <input type="number" name="qty" value="1" min="1" max="{{ min(99, (int) $product->stock) }}"
+                                           class="w-16 p-2 text-center rounded-lg border-theme-soft focus:ring-theme-main focus:border-theme-main">
 
-                                <button class="flex-1 px-4 py-2 font-medium text-white transition-colors rounded-lg bg-theme-dark hover:bg-theme-main">
-                                    + Add to Cart
+                                    <button class="flex-1 px-4 py-2 font-medium text-white transition-colors rounded-lg bg-theme-dark hover:bg-theme-main">
+                                        + Add to Cart
+                                    </button>
+                                </form>
+                            @else
+                                <button type="button" disabled class="block w-full px-4 py-2 font-medium text-center rounded-lg bg-gray-200 text-gray-500 cursor-not-allowed">
+                                    Stok habis
                                 </button>
-                            </form>
+                            @endif
                         @else
                             <a href="{{ route('login') }}" class="block w-full px-4 py-2 font-medium text-center transition-colors rounded-lg bg-theme-soft text-theme-dark hover:bg-theme-main hover:text-white">
                                 Login to Buy
