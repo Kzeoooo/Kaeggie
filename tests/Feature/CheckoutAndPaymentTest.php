@@ -1,0 +1,387 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Order;
+use App\Models\Payment;
+use App\Models\Product;
+use App\Models\User;
+use App\Services\MidtransService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Config;
+use Mockery\MockInterface;
+use RuntimeException;
+use Tests\TestCase;
+
+class CheckoutAndPaymentTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function createSampleProduct(): Product
+    {
+        $category = Category::create([
+            'name' => 'Sleep Gear',
+            'slug' => 'sleep-gear',
+        ]);
+
+        return Product::create([
+            'name' => 'Magic Pillow',
+            'slug' => 'magic-pillow',
+            'description' => 'Bantal tidur ergonomis bayi & anak',
+            'price' => 250000,
+            'category_id' => $category->id,
+        ]);
+    }
+
+    public function test_user_can_add_update_and_remove_cart_items(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->createSampleProduct();
+
+        $this->actingAs($user)
+            ->post('/cart/add', ['product_id' => $product->id, 'qty' => 2])
+            ->assertRedirect();
+
+        $this->actingAs($user)
+            ->get('/cart')
+            ->assertOk()
+            ->assertSee('Magic Pillow');
+
+        $this->actingAs($user)
+            ->post('/cart/update', ['product_id' => $product->id, 'qty' => 3])
+            ->assertRedirect();
+
+        $this->assertSame(3, session('cart.' . $product->id));
+
+        $this->actingAs($user)
+            ->post('/cart/remove', ['product_id' => $product->id])
+            ->assertRedirect();
+
+        $this->assertNull(session('cart.' . $product->id));
+    }
+
+    public function test_checkout_requires_payment_method(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->createSampleProduct();
+
+        $response = $this->actingAs($user)
+            ->withSession(['cart' => [$product->id => 1]])
+            ->post('/checkout', [
+                'recipient_name' => 'Bunda Kaeggie',
+                'address' => 'Jl. Melati No. 10, Jakarta',
+                'phone' => '081234567890',
+            ]);
+
+        $response->assertSessionHasErrors('payment_method');
+        $this->assertDatabaseCount('orders', 0);
+    }
+
+    public function test_checkout_with_qris_creates_order_and_redirects_to_payment_page(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->createSampleProduct();
+
+        $this->mock(MidtransService::class, function (MockInterface $mock) {
+            $mock->shouldReceive('charge')
+                ->once()
+                ->withArgs(fn (Order $order, string $method) => $method === 'qris' && (int) $order->total === 500000)
+                ->andReturn([
+                    'payment_reference' => 'KAEGGIE-1-1700000000',
+                    'transaction_id' => 'trx-qris-123',
+                    'qris_url' => 'https://api.sandbox.midtrans.com/v2/qris/qr-code.png',
+                    'qr_string' => '000201010212',
+                    'va_number' => null,
+                    'biller_code' => null,
+                    'bill_key' => null,
+                    'expiry_time' => now()->addMinutes(15)->format('Y-m-d H:i:s'),
+                ]);
+        });
+
+        $response = $this->actingAs($user)
+            ->withSession(['cart' => [$product->id => 2]])
+            ->post('/checkout', [
+                'recipient_name' => 'Bunda Kaeggie',
+                'address' => 'Jl. Melati No. 10, Jakarta',
+                'phone' => '081234567890',
+                'payment_method' => 'qris',
+            ]);
+
+        $order = Order::first();
+        $this->assertNotNull($order);
+        $this->assertSame('qris', $order->payment_method);
+        $this->assertSame('pending', $order->payment_status);
+        $this->assertSame('KAEGGIE-1-1700000000', $order->payment_reference);
+        $this->assertSame('https://api.sandbox.midtrans.com/v2/qris/qr-code.png', $order->qris_url);
+        $this->assertEmpty(session('cart', []));
+
+        $this->assertDatabaseHas('payments', [
+            'order_id' => $order->id,
+            'order_code' => $order->number,
+            'midtrans_order_id' => 'KAEGGIE-1-1700000000',
+            'payment_method' => 'qris',
+            'gross_amount' => 500000,
+            'status' => 'pending',
+        ]);
+        $this->assertCount(1, $order->payments);
+        $this->assertSame('KAEGGIE-1-1700000000', $order->latestPayment?->midtrans_order_id);
+
+        $response->assertRedirect(route('orders.show', ['order' => $order->id]));
+
+        $this->actingAs($user)
+            ->get(route('orders.show', $order))
+            ->assertOk()
+            ->assertSee('Menunggu Pembayaran')
+            ->assertSee('https://api.sandbox.midtrans.com/v2/qris/qr-code.png');
+    }
+
+    public function test_checkout_with_bca_va_and_mandiri_bill_display_payment_details(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->createSampleProduct();
+
+        $this->mock(MidtransService::class, function (MockInterface $mock) {
+            $mock->shouldReceive('charge')
+                ->once()
+                ->withArgs(fn (Order $order, string $method) => $method === 'bca_va')
+                ->andReturn([
+                    'payment_reference' => 'KAEGGIE-1-1700000001',
+                    'va_number' => '12345678901234',
+                    'qris_url' => null,
+                    'qr_string' => null,
+                    'biller_code' => null,
+                    'bill_key' => null,
+                    'expiry_time' => now()->addDay()->format('Y-m-d H:i:s'),
+                ]);
+
+            $mock->shouldReceive('charge')
+                ->once()
+                ->withArgs(fn (Order $order, string $method) => $method === 'mandiri_bill')
+                ->andReturn([
+                    'payment_reference' => 'KAEGGIE-2-1700000002',
+                    'va_number' => '998877665544',
+                    'biller_code' => '70012',
+                    'bill_key' => '998877665544',
+                    'qris_url' => null,
+                    'qr_string' => null,
+                    'expiry_time' => now()->addDay()->format('Y-m-d H:i:s'),
+                ]);
+        });
+
+        $this->actingAs($user)
+            ->withSession(['cart' => [$product->id => 1]])
+            ->post('/checkout', [
+                'recipient_name' => 'Ibu Sari',
+                'address' => 'Bandung',
+                'payment_method' => 'bca_va',
+            ])
+            ->assertRedirect();
+
+        $bcaOrder = Order::where('payment_method', 'bca_va')->firstOrFail();
+        $this->actingAs($user)
+            ->get(route('orders.show', $bcaOrder))
+            ->assertOk()
+            ->assertSee('12345678901234');
+
+        $this->actingAs($user)
+            ->withSession(['cart' => [$product->id => 1]])
+            ->post('/checkout', [
+                'recipient_name' => 'Ibu Sari',
+                'address' => 'Bandung',
+                'payment_method' => 'mandiri_bill',
+            ])
+            ->assertRedirect();
+
+        $mandiriOrder = Order::where('payment_method', 'mandiri_bill')->firstOrFail();
+        $this->actingAs($user)
+            ->get(route('orders.show', $mandiriOrder))
+            ->assertOk()
+            ->assertSee('70012')
+            ->assertSee('998877665544');
+    }
+
+    public function test_checkout_rolls_back_when_midtrans_charge_fails(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->createSampleProduct();
+
+        $this->mock(MidtransService::class, function (MockInterface $mock) {
+            $mock->shouldReceive('charge')
+                ->once()
+                ->andThrow(new RuntimeException('Midtrans sandbox timeout'));
+        });
+
+        $response = $this->actingAs($user)
+            ->from('/checkout')
+            ->withSession(['cart' => [$product->id => 1]])
+            ->post('/checkout', [
+                'recipient_name' => 'Ibu Rina',
+                'address' => 'Surabaya',
+                'payment_method' => 'bni_va',
+            ]);
+
+        $response->assertRedirect('/checkout');
+        $response->assertSessionHasErrors();
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseCount('order_items', 0);
+        $this->assertSame(1, session('cart.' . $product->id));
+    }
+
+    public function test_midtrans_webhook_validates_signature_and_updates_payment_status_idempotently(): void
+    {
+        Config::set('services.midtrans.server_key', 'SB-Mid-server-test-key');
+
+        $user = User::factory()->create();
+        $order = Order::create([
+            'user_id' => $user->id,
+            'number' => 'ORDTEST001',
+            'total' => 250000,
+            'status' => 'pending',
+            'payment_method' => 'qris',
+            'payment_status' => 'pending',
+            'payment_reference' => 'KAEGGIE-99-1700000000',
+            'recipient_name' => 'Ibu Maya',
+            'address' => 'Jakarta',
+        ]);
+
+        $payment = Payment::create([
+            'order_id' => $order->id,
+            'order_code' => $order->number,
+            'midtrans_order_id' => $order->payment_reference,
+            'payment_method' => 'qris',
+            'gross_amount' => 250000,
+            'status' => 'pending',
+        ]);
+
+        // Invalid signature -> 403
+        $this->postJson('/api/payments/midtrans/webhook', [
+            'order_id' => $order->payment_reference,
+            'status_code' => '200',
+            'gross_amount' => '250000.00',
+            'transaction_status' => 'settlement',
+            'signature_key' => 'invalid-signature',
+        ])->assertStatus(403);
+
+        $validSignature = hash(
+            'sha512',
+            $order->payment_reference . '200' . '250000.00' . 'SB-Mid-server-test-key'
+        );
+
+        // Valid settlement -> paid
+        $this->postJson('/api/payments/midtrans/webhook', [
+            'order_id' => $order->payment_reference,
+            'status_code' => '200',
+            'gross_amount' => '250000.00',
+            'transaction_status' => 'settlement',
+            'transaction_id' => 'trx-webhook-999',
+            'payment_type' => 'qris',
+            'signature_key' => $validSignature,
+        ])->assertOk();
+
+        $order->refresh();
+        $payment->refresh();
+        $this->assertSame('paid', $order->payment_status);
+        $this->assertNotNull($order->paid_at);
+        $this->assertSame('paid', $payment->status);
+        $this->assertSame('trx-webhook-999', $payment->transaction_id);
+        $this->assertSame('qris', $payment->payment_type);
+        $this->assertNotNull($payment->paid_at);
+        $this->assertIsArray($payment->raw_response);
+
+        // Idempotent: subsequent expire/cancel notification when already paid -> 200 and stays paid
+        $this->postJson('/api/payments/midtrans/webhook', [
+            'order_id' => $order->payment_reference,
+            'status_code' => '200',
+            'gross_amount' => '250000.00',
+            'transaction_status' => 'expire',
+            'signature_key' => $validSignature,
+        ])->assertOk()->assertJsonFragment(['message' => 'Already paid']);
+
+        $this->assertSame('paid', $order->fresh()->payment_status);
+    }
+
+    public function test_payment_status_polling_endpoint_authorizes_owner_and_admin_only(): void
+    {
+        $owner = User::factory()->create(['role' => 'user']);
+        $otherUser = User::factory()->create(['role' => 'user']);
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $order = Order::create([
+            'user_id' => $owner->id,
+            'number' => 'ORDPOLL001',
+            'total' => 250000,
+            'status' => 'pending',
+            'payment_method' => 'bri_va',
+            'payment_status' => 'paid',
+            'paid_at' => now(),
+            'recipient_name' => 'Ibu Maya',
+            'address' => 'Jakarta',
+        ]);
+
+        $this->actingAs($owner)
+            ->getJson(route('orders.paymentStatus', $order))
+            ->assertOk()
+            ->assertJsonFragment(['payment_status' => 'paid']);
+
+        $this->actingAs($admin)
+            ->getJson(route('orders.paymentStatus', $order))
+            ->assertOk()
+            ->assertJsonFragment(['payment_status' => 'paid']);
+
+        $this->actingAs($otherUser)
+            ->getJson(route('orders.paymentStatus', $order))
+            ->assertStatus(403);
+    }
+
+    public function test_payment_status_endpoint_actively_syncs_pending_order_with_midtrans(): void
+    {
+        $owner = User::factory()->create(['role' => 'user']);
+        $order = Order::create([
+            'user_id' => $owner->id,
+            'number' => 'ORDSYNC001',
+            'total' => 250000,
+            'status' => 'pending',
+            'payment_method' => 'qris',
+            'payment_status' => 'pending',
+            'payment_reference' => 'KAEGGIE-88-1700000000',
+            'recipient_name' => 'Ibu Maya',
+            'address' => 'Jakarta',
+        ]);
+
+        $payment = Payment::create([
+            'order_id' => $order->id,
+            'order_code' => $order->number,
+            'midtrans_order_id' => $order->payment_reference,
+            'payment_method' => 'qris',
+            'gross_amount' => 250000,
+            'status' => 'pending',
+        ]);
+
+        $this->partialMock(MidtransService::class, function (MockInterface $mock) use ($order) {
+            $mock->shouldReceive('checkTransactionStatus')
+                ->once()
+                ->with($order->payment_reference)
+                ->andReturn([
+                    'order_id' => $order->payment_reference,
+                    'transaction_id' => 'trx-sync-88',
+                    'payment_type' => 'qris',
+                    'transaction_status' => 'settlement',
+                    'fraud_status' => 'accept',
+                ]);
+        });
+
+        $this->actingAs($owner)
+            ->getJson(route('orders.paymentStatus', $order) . '?force=1')
+            ->assertOk()
+            ->assertJsonFragment(['payment_status' => 'paid']);
+
+        $order->refresh();
+        $payment->refresh();
+        $this->assertSame('paid', $order->payment_status);
+        $this->assertNotNull($order->paid_at);
+        $this->assertSame('paid', $payment->status);
+        $this->assertSame('trx-sync-88', $payment->transaction_id);
+        $this->assertNotNull($payment->paid_at);
+    }
+}

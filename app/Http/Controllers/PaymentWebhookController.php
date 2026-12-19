@@ -29,27 +29,7 @@ class PaymentWebhookController extends Controller
             return response()->json(['message' => 'Already paid'], 200);
         }
 
-        $transactionStatus = $payload['transaction_status'] ?? '';
-        $fraudStatus = $payload['fraud_status'] ?? 'accept';
-
-        if ($transactionStatus === 'settlement' || ($transactionStatus === 'capture' && $fraudStatus !== 'challenge')) {
-            $order->update([
-                'payment_status' => 'paid',
-                'paid_at' => $order->paid_at ?? now(),
-            ]);
-        } elseif ($transactionStatus === 'expire') {
-            $order->update([
-                'payment_status' => 'expired',
-            ]);
-        } elseif (in_array($transactionStatus, ['cancel', 'deny'], true)) {
-            $order->update([
-                'payment_status' => 'failed',
-            ]);
-        } elseif ($transactionStatus === 'pending') {
-            $order->update([
-                'payment_status' => 'pending',
-            ]);
-        }
+        $midtrans->syncOrderPaymentStatus($order, $payload);
 
         return response()->json(['message' => 'OK'], 200);
     }

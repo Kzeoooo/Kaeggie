@@ -13,7 +13,7 @@
                         {{ __('Dashboard') }}
                     </x-nav-link>
 
-                    @if(Auth::user()->role === 'admin')
+                    @if(Auth::check() && Auth::user()->role === 'admin')
                         <x-nav-link :href="route('admin.products.index')" :active="request()->routeIs('admin.products.*')" class="text-theme-dark hover:text-theme-main active:text-theme-main font-medium text-base">
                             {{ __('Manage Product') }}
                         </x-nav-link>
@@ -88,7 +88,7 @@
                             {{ __('Profile') }}
                         </x-dropdown-link>
 
-                        @if(Auth::user()->role === 'admin')
+                        @if(Auth::check() && Auth::user()->role === 'admin')
                             <x-dropdown-link :href="route('admin.products.index')">
                                 {{ __('Manage Product') }}
                             </x-dropdown-link>

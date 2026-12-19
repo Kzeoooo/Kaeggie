@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Payment;
 use App\Models\Product;
 use App\Services\MidtransService;
 use Carbon\Carbon;
@@ -91,14 +92,29 @@ class CheckoutController extends Controller
 
                 $payment = $midtrans->charge($order, $validated['payment_method']);
 
+                $expiresAt = ! empty($payment['expiry_time'])
+                    ? Carbon::parse($payment['expiry_time'])
+                    : null;
+
                 $order->update([
                     'payment_reference' => $payment['payment_reference'] ?? null,
                     'qris_url' => $payment['qris_url'] ?: ($payment['qr_string'] ?? null),
                     'va_number' => $payment['va_number'] ?? null,
                     'biller_code' => $payment['biller_code'] ?? null,
-                    'expires_at' => ! empty($payment['expiry_time'])
-                        ? Carbon::parse($payment['expiry_time'])
-                        : null,
+                    'expires_at' => $expiresAt,
+                ]);
+
+                Payment::create([
+                    'order_id' => $order->id,
+                    'order_code' => $order->number,
+                    'midtrans_order_id' => $payment['payment_reference'] ?? ('KAEGGIE-' . $order->id . '-' . time()),
+                    'transaction_id' => $payment['transaction_id'] ?? null,
+                    'payment_method' => $validated['payment_method'],
+                    'payment_type' => $payment['payment_type'] ?? null,
+                    'gross_amount' => (int) round($order->total),
+                    'status' => 'pending',
+                    'expired_at' => $expiresAt,
+                    'raw_response' => $payment['raw_response'] ?? null,
                 ]);
 
                 return $order;

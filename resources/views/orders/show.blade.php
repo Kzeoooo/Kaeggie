@@ -168,18 +168,24 @@
                             </div>
                         @endif
 
-                        <div class="mt-5 pt-4 border-t border-dashed border-theme-soft flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-xs text-gray-500">
-                            <span>
+                        <div class="mt-5 pt-4 border-t border-dashed border-theme-soft flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-xs text-gray-500">
+                            <div>
                                 @if($order->expires_at)
                                     Batas waktu bayar: <strong class="text-theme-dark">{{ $order->expires_at->format('d M Y, H:i') }} WIB</strong>
                                 @else
                                     Silakan selesaikan pembayaran sebelum batas waktu berakhir.
                                 @endif
-                            </span>
-                            <span class="inline-flex items-center gap-1.5 text-theme-main font-medium">
-                                <span class="w-2 h-2 rounded-full bg-theme-main animate-ping"></span>
-                                Memeriksa status pembayaran otomatis...
-                            </span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <span id="polling-indicator" class="inline-flex items-center gap-1.5 text-theme-main font-medium">
+                                    <span class="w-2 h-2 rounded-full bg-theme-main animate-ping"></span>
+                                    Memeriksa status pembayaran otomatis...
+                                </span>
+                                <button type="button" id="check-payment-btn"
+                                    class="px-3.5 py-1.5 bg-theme-dark text-white font-bold rounded-lg hover:bg-theme-main transition-colors text-xs">
+                                    Cek Status Pembayaran
+                                </button>
+                            </div>
                         </div>
                     </div>
                 @endif
@@ -261,10 +267,20 @@
         const paidBox = document.getElementById('payment-paid-box');
         const failedBox = document.getElementById('payment-failed-box');
         const paidAtText = document.getElementById('paid-at-text');
+        const checkBtn = document.getElementById('check-payment-btn');
+        const pollingIndicator = document.getElementById('polling-indicator');
 
-        const intervalId = setInterval(async () => {
+        let intervalId = null;
+
+        async function checkPaymentStatus(isManual = false) {
+            if (isManual && checkBtn) {
+                checkBtn.disabled = true;
+                checkBtn.innerText = 'Memeriksa...';
+            }
+
             try {
-                const res = await fetch(statusUrl, {
+                const url = isManual ? `${statusUrl}?force=1` : statusUrl;
+                const res = await fetch(url, {
                     headers: { 'Accept': 'application/json' },
                     credentials: 'same-origin'
                 });
@@ -272,7 +288,7 @@
 
                 const data = await res.json();
                 if (data.payment_status === 'paid') {
-                    clearInterval(intervalId);
+                    if (intervalId) clearInterval(intervalId);
                     if (badge) {
                         badge.textContent = 'Lunas';
                         badge.className = 'inline-block px-4 py-1.5 text-sm font-bold rounded-full bg-teal-100 text-theme-dark border border-teal-200';
@@ -283,18 +299,31 @@
                         paidAtText.textContent = 'Pembayaran terkonfirmasi otomatis.';
                     }
                 } else if (data.payment_status === 'expired' || data.payment_status === 'failed') {
-                    clearInterval(intervalId);
+                    if (intervalId) clearInterval(intervalId);
                     if (badge) {
                         badge.textContent = data.payment_status === 'expired' ? 'Kedaluwarsa' : 'Gagal';
                         badge.className = 'inline-block px-4 py-1.5 text-sm font-bold rounded-full bg-red-100 text-red-700 border border-red-200';
                     }
                     if (pendingBox) pendingBox.classList.add('hidden');
                     if (failedBox) failedBox.classList.remove('hidden');
+                } else if (isManual && pollingIndicator) {
+                    pollingIndicator.textContent = 'Masih menunggu pembayaran...';
                 }
             } catch (err) {
                 // Abaikan error jaringan sementara dan coba lagi pada interval berikutnya
+            } finally {
+                if (isManual && checkBtn) {
+                    checkBtn.disabled = false;
+                    checkBtn.innerText = 'Cek Status Pembayaran';
+                }
             }
-        }, 4000);
+        }
+
+        if (checkBtn) {
+            checkBtn.addEventListener('click', () => checkPaymentStatus(true));
+        }
+
+        intervalId = setInterval(() => checkPaymentStatus(false), 4000);
     })();
     @endif
 </script>

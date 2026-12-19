@@ -6,11 +6,21 @@ use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class PasswordResetTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        if (! Route::has('password.request')) {
+            $this->markTestSkipped('Password reset routes are disabled in routes/auth.php.');
+        }
+    }
 
     public function test_reset_password_link_screen_can_be_rendered(): void
     {

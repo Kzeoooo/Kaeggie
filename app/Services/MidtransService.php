@@ -3,9 +3,12 @@
 namespace App\Services;
 
 use App\Models\Order;
+use App\Models\Payment;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Midtrans\Config;
 use Midtrans\CoreApi;
+use Midtrans\Transaction;
 use RuntimeException;
 
 class MidtransService
@@ -20,14 +23,19 @@ class MidtransService
 
     public function __construct()
     {
-        $serverKey = config('services.midtrans.server_key');
-        if (empty($serverKey)) {
-            throw new RuntimeException('Midtrans server key belum dikonfigurasi.');
-        }
+        $serverKey = (string) config('services.midtrans.server_key', '');
 
         Config::$serverKey = $serverKey;
         Config::$isProduction = (bool) config('services.midtrans.is_production', false);
         Config::$isSanitized = true;
+
+        $caPath = base_path('vendor/midtrans/midtrans-php/data/cacert.pem');
+        if (empty(ini_get('curl.cainfo')) && empty(ini_get('openssl.cafile')) && file_exists($caPath)) {
+            Config::$curlOptions = [
+                CURLOPT_HTTPHEADER => [],
+                CURLOPT_CAINFO => $caPath,
+            ];
+        }
     }
 
     /**
@@ -37,6 +45,11 @@ class MidtransService
      */
     public function charge(Order $order, string $method): array
     {
+        $serverKey = (string) config('services.midtrans.server_key', '');
+        if ($serverKey === '' || $serverKey === 'TEMPEL_SERVER_KEY_DI_SINI') {
+            throw new RuntimeException('MIDTRANS_SERVER_KEY di file .env belum diisi dengan Server Key Midtrans Sandbox yang valid.');
+        }
+
         if (! in_array($method, self::SUPPORTED_METHODS, true)) {
             throw new InvalidArgumentException("Metode pembayaran tidak didukung: {$method}");
         }
@@ -117,12 +130,14 @@ class MidtransService
         return [
             'payment_reference' => $response->order_id ?? $orderId,
             'transaction_id' => $response->transaction_id ?? null,
+            'payment_type' => $response->payment_type ?? ($params['payment_type'] ?? null),
             'qris_url' => $qrisUrl,
             'qr_string' => $qrString,
             'va_number' => $vaNumber,
             'biller_code' => $billerCode,
             'bill_key' => $billKey,
             'expiry_time' => $response->expiry_time ?? null,
+            'raw_response' => json_decode(json_encode($response), true) ?: [],
         ];
     }
 
@@ -144,5 +159,98 @@ class MidtransService
         $expected = hash('sha512', $orderId . $statusCode . $grossAmount . $serverKey);
 
         return hash_equals($expected, $signatureKey);
+    }
+
+    /**
+     * Fetch transaction status directly from Midtrans Core API.
+     *
+     * @return array<string, mixed>
+     */
+    public function checkTransactionStatus(string $orderId): array
+    {
+        $serverKey = (string) config('services.midtrans.server_key', '');
+        if ($serverKey === '' || $serverKey === 'TEMPEL_SERVER_KEY_DI_SINI') {
+            throw new RuntimeException('MIDTRANS_SERVER_KEY di file .env belum diisi dengan Server Key Midtrans Sandbox yang valid.');
+        }
+
+        $response = Transaction::status($orderId);
+
+        return json_decode(json_encode($response), true) ?: [];
+    }
+
+    /**
+     * Idempotently synchronize an order's and payment's status from a Midtrans payload.
+     *
+     * @param array<string, mixed> $payload
+     */
+    public function syncOrderPaymentStatus(Order $order, array $payload): Order
+    {
+        return DB::transaction(function () use ($order, $payload) {
+            /** @var Order $lockedOrder */
+            $lockedOrder = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+
+            $midtransOrderId = $payload['order_id'] ?? $lockedOrder->payment_reference;
+            $payment = $midtransOrderId
+                ? Payment::where('midtrans_order_id', $midtransOrderId)->lockForUpdate()->first()
+                : null;
+
+            if (! $payment) {
+                $payment = $lockedOrder->payments()->latest('id')->lockForUpdate()->first();
+            }
+
+            if ($lockedOrder->payment_status === 'paid') {
+                if ($payment && $payment->status !== 'paid') {
+                    $payment->update([
+                        'status' => 'paid',
+                        'transaction_id' => $payload['transaction_id'] ?? $payment->transaction_id,
+                        'payment_type' => $payload['payment_type'] ?? $payment->payment_type,
+                        'paid_at' => $payment->paid_at ?? $lockedOrder->paid_at ?? now(),
+                        'raw_response' => $payload,
+                    ]);
+                }
+
+                return $lockedOrder;
+            }
+
+            $transactionStatus = (string) ($payload['transaction_status'] ?? '');
+            $fraudStatus = $payload['fraud_status'] ?? null;
+
+            $newStatus = null;
+            if (
+                $transactionStatus === 'settlement' ||
+                ($transactionStatus === 'capture' && ($fraudStatus === null || $fraudStatus === 'accept'))
+            ) {
+                $newStatus = 'paid';
+            } elseif ($transactionStatus === 'expire') {
+                $newStatus = 'expired';
+            } elseif (in_array($transactionStatus, ['cancel', 'deny'], true)) {
+                $newStatus = 'failed';
+            } elseif ($transactionStatus === 'pending') {
+                $newStatus = 'pending';
+            }
+
+            if ($newStatus === null) {
+                return $lockedOrder;
+            }
+
+            $paidAt = $newStatus === 'paid' ? ($lockedOrder->paid_at ?? now()) : $lockedOrder->paid_at;
+
+            $lockedOrder->update([
+                'payment_status' => $newStatus,
+                'paid_at' => $paidAt,
+            ]);
+
+            if ($payment && $payment->status !== 'paid') {
+                $payment->update([
+                    'status' => $newStatus,
+                    'transaction_id' => $payload['transaction_id'] ?? $payment->transaction_id,
+                    'payment_type' => $payload['payment_type'] ?? $payment->payment_type,
+                    'paid_at' => $newStatus === 'paid' ? ($payment->paid_at ?? $paidAt) : $payment->paid_at,
+                    'raw_response' => $payload,
+                ]);
+            }
+
+            return $lockedOrder->fresh();
+        });
     }
 }
