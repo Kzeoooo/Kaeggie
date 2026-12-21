@@ -133,47 +133,71 @@ class OrderController extends Controller
                     ->withErrors('Gagal mengubah metode pembayaran. Silakan coba lagi atau pilih metode lain.');
             }
 
-            $result = DB::transaction(function () use ($order, $payment, $newMethod) {
-                $lockedOrder = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            try {
+                $result = DB::transaction(function () use ($order, $payment, $newMethod) {
+                    $lockedOrder = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
 
-                if (($lockedOrder->payment_status ?? 'pending') !== 'pending') {
-                    return ['changed' => false, 'previous' => null];
+                    if (($lockedOrder->payment_status ?? 'pending') !== 'pending') {
+                        return ['changed' => false, 'previous' => null];
+                    }
+
+                    $previous = $lockedOrder->payment_reference;
+
+                    $lockedOrder->payments()
+                        ->where('status', 'pending')
+                        ->update(['status' => 'cancelled']);
+
+                    $expiresAt = ! empty($payment['expiry_time'])
+                        ? Carbon::parse($payment['expiry_time'])
+                        : null;
+
+                    $lockedOrder->update([
+                        'payment_method' => $newMethod,
+                        'payment_reference' => $payment['payment_reference'] ?? null,
+                        'qris_url' => $payment['qris_url'] ?: ($payment['qr_string'] ?? null),
+                        'va_number' => $payment['va_number'] ?? null,
+                        'biller_code' => $payment['biller_code'] ?? null,
+                        'expires_at' => $expiresAt,
+                    ]);
+
+                    Payment::create([
+                        'order_id' => $lockedOrder->id,
+                        'order_code' => $lockedOrder->number,
+                        'midtrans_order_id' => $payment['payment_reference'] ?? ('KAEGGIE-' . $lockedOrder->id . '-' . time() . '-' . Str::lower(Str::random(6))),
+                        'transaction_id' => $payment['transaction_id'] ?? null,
+                        'payment_method' => $newMethod,
+                        'payment_type' => $payment['payment_type'] ?? null,
+                        'gross_amount' => (int) round($lockedOrder->total),
+                        'status' => 'pending',
+                        'expired_at' => $expiresAt,
+                        'raw_response' => $payment['raw_response'] ?? null,
+                    ]);
+
+                    return ['changed' => true, 'previous' => $previous];
+                });
+            } catch (\Throwable $dbException) {
+                if (! empty($payment['payment_reference'])) {
+                    try {
+                        $midtrans->cancelTransaction($payment['payment_reference']);
+                    } catch (\Throwable $cancelNewException) {
+                        Log::warning('Failed to cancel newly created Midtrans transaction after DB transaction failure', [
+                            'order_id' => $order->id,
+                            'new_reference' => $payment['payment_reference'],
+                            'error' => $cancelNewException->getMessage(),
+                        ]);
+                    }
                 }
 
-                $previous = $lockedOrder->payment_reference;
-
-                $lockedOrder->payments()
-                    ->where('status', 'pending')
-                    ->update(['status' => 'cancelled']);
-
-                $expiresAt = ! empty($payment['expiry_time'])
-                    ? Carbon::parse($payment['expiry_time'])
-                    : null;
-
-                $lockedOrder->update([
-                    'payment_method' => $newMethod,
-                    'payment_reference' => $payment['payment_reference'] ?? null,
-                    'qris_url' => $payment['qris_url'] ?: ($payment['qr_string'] ?? null),
-                    'va_number' => $payment['va_number'] ?? null,
-                    'biller_code' => $payment['biller_code'] ?? null,
-                    'expires_at' => $expiresAt,
+                Log::critical('Change payment method DB transaction failed after Midtrans charge', [
+                    'order_id' => $order->id,
+                    'new_reference' => $payment['payment_reference'] ?? null,
+                    'exception' => get_class($dbException),
                 ]);
 
-                Payment::create([
-                    'order_id' => $lockedOrder->id,
-                    'order_code' => $lockedOrder->number,
-                    'midtrans_order_id' => $payment['payment_reference'] ?? ('KAEGGIE-' . $lockedOrder->id . '-' . time() . '-' . Str::lower(Str::random(6))),
-                    'transaction_id' => $payment['transaction_id'] ?? null,
-                    'payment_method' => $newMethod,
-                    'payment_type' => $payment['payment_type'] ?? null,
-                    'gross_amount' => (int) round($lockedOrder->total),
-                    'status' => 'pending',
-                    'expired_at' => $expiresAt,
-                    'raw_response' => $payment['raw_response'] ?? null,
-                ]);
-
-                return ['changed' => true, 'previous' => $previous];
-            });
+                return redirect()
+                    ->route('orders.show', $order)
+                    ->withErrors('Gagal mengubah metode pembayaran. Silakan coba lagi.');
+            }
 
             if (! $result['changed']) {
                 if (! empty($payment['payment_reference'])) {

@@ -71,6 +71,8 @@ class CheckoutController extends Controller
                     'phone' => $validated['phone'] ?? null,
                 ]);
 
+                ksort($cart, SORT_NUMERIC);
+
                 $total = 0;
                 foreach ($cart as $productId => $qty) {
                     $qty = (int) $qty;

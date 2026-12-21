@@ -85,3 +85,8 @@ Route::post('/set-currency', [CurrencyController::class, 'update'])->name('curre
 
 // Demo API currency
 Route::get('/currency-demo', [CurrencyDemoController::class, 'index'])->name('currency.demo');
+
+// Halaman informasi statis
+Route::view('/kebijakan-privasi', 'pages.privacy')->name('pages.privacy');
+Route::view('/syarat-ketentuan', 'pages.terms')->name('pages.terms');
+Route::view('/kontak', 'pages.contact')->name('pages.contact');

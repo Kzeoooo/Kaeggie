@@ -71,7 +71,7 @@
                             <li><a href="#" class="hover:text-theme-main hover:translate-x-1 transition-all inline-block">Pusat Bantuan</a></li>
                             <li><a href="#" class="hover:text-theme-main hover:translate-x-1 transition-all inline-block">Info Pengiriman</a></li>
                             <li><a href="#" class="hover:text-theme-main hover:translate-x-1 transition-all inline-block">Garansi &amp; Retur</a></li>
-                            <li><a href="#" class="hover:text-theme-main hover:translate-x-1 transition-all inline-block">Hubungi Kami</a></li>
+                            <li><a href="{{ route('pages.contact') }}" class="hover:text-theme-main hover:translate-x-1 transition-all inline-block">Hubungi Kami</a></li>
                         </ul>
                     </div>
 
@@ -104,9 +104,9 @@
                 <div class="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-white">
                     <p>&copy; {{ date('Y') }} Kaeggie. All rights reserved.</p>
                     <div class="flex gap-6">
-                        <a href="#" class="text-white hover:text-white transition-colors">Privacy Policy</a>
-                        <a href="#" class="text-white hover:text-white transition-colors">Cookie Policy</a>
-                        <a href="#" class="text-white hover:text-white transition-colors">Sitemap</a>
+                        <a href="{{ route('pages.privacy') }}" class="text-white hover:text-theme-main transition-colors">Kebijakan Privasi</a>
+                        <a href="{{ route('pages.terms') }}" class="text-white hover:text-theme-main transition-colors">Syarat &amp; Ketentuan</a>
+                        <a href="{{ route('pages.contact') }}" class="text-white hover:text-theme-main transition-colors">Kontak</a>
                     </div>
                 </div>
             </div>

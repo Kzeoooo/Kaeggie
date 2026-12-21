@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\Rating;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class RatingTest extends TestCase
@@ -158,5 +159,43 @@ class RatingTest extends TestCase
                 'rating' => 6,
             ])
             ->assertSessionHasErrors('rating');
+    }
+
+    public function test_concurrent_duplicate_rating_returns_error_message_instead_of_500(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->createProduct();
+        $deliveredOrder = $this->createOrderForProduct($user, $product, 'delivered');
+
+        Rating::creating(function () use ($user, $product, $deliveredOrder) {
+            DB::table('ratings')->insert([
+                'user_id' => $user->id,
+                'product_id' => $product->id,
+                'order_id' => $deliveredOrder->id,
+                'rating' => 5,
+                'comment' => 'Concurrent insert',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        });
+
+        try {
+            $response = $this->actingAs($user)
+                ->from(route('orders.show', $deliveredOrder))
+                ->post(route('products.ratings.store', $product->slug), [
+                    'order_id' => $deliveredOrder->id,
+                    'rating' => 4,
+                    'comment' => 'Second request',
+                ]);
+
+            $response->assertRedirect(route('orders.show', $deliveredOrder));
+            $response->assertSessionHasErrors();
+            $this->assertStringContainsString(
+                'Anda sudah memberikan rating untuk produk ini.',
+                implode(' ', session('errors')->all())
+            );
+        } finally {
+            Rating::flushEventListeners();
+        }
     }
 }
