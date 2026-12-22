@@ -119,9 +119,9 @@
 
                         <div class="text-xl font-bold text-brand-cyan tabular-nums">
                             @if(($currency ?? 'IDR') === 'IDR')
-                                Rp {{ number_format($bannerProduct->price, 0, ',', '.') }}
+                                {{ $bannerProduct->price_from !== $bannerProduct->price_to ? 'Mulai dari ' : '' }}Rp {{ number_format($bannerProduct->price_from, 0, ',', '.') }}
                             @else
-                                {{ $currency }} {{ number_format($bannerProduct->converted_price, 2) }}
+                                {{ $bannerProduct->price_from !== $bannerProduct->price_to ? 'Mulai dari ' : '' }}{{ $currency }} {{ number_format($bannerProduct->converted_price, 2) }}
                             @endif
                         </div>
 
@@ -327,14 +327,8 @@
                 <a href="{{ route('products.show', $product->slug) }}"
                     class="card-zoom group bg-white border border-brand-gray-light/40 rounded-2xl overflow-hidden hover:shadow-xl hover:shadow-brand-pink/10 hover:border-brand-pink transition-all duration-300 relative flex flex-col h-full transform hover:-translate-y-2">
                     <div class="aspect-square bg-gray-50 relative overflow-hidden p-4 flex items-center justify-center">
-                        @if ($product->image)
-                            <img src="{{ asset('storage/' . $product->image) }}" alt="{{ $product->name }}"
-                                class="w-full h-full object-contain">
-                        @else
-                            <div class="w-full h-full flex items-center justify-center text-brand-gray bg-gray-100 rounded-xl">
-                                🐨
-                            </div>
-                        @endif
+                        <img src="{{ $product->image_url }}" alt="{{ $product->name }}"
+                            class="w-full h-full object-contain">
 
                         <div class="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                             <span
@@ -360,9 +354,9 @@
                         <div class="flex items-center justify-between mt-auto pt-3 border-t border-gray-100">
                             <p class="text-base font-bold text-brand-ink tabular-nums">
                                 @if(($currency ?? 'IDR') === 'IDR')
-                                    Rp {{ number_format($product->price, 0, ',', '.') }}
+                                    {{ $product->price_from !== $product->price_to ? 'Mulai dari ' : '' }}Rp {{ number_format($product->price_from, 0, ',', '.') }}
                                 @else
-                                    {{ $currency }} {{ number_format($product->converted_price, 2) }}
+                                    {{ $product->price_from !== $product->price_to ? 'Mulai dari ' : '' }}{{ $currency }} {{ number_format($product->converted_price, 2) }}
                                 @endif
                             </p>
 

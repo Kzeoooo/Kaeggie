@@ -78,9 +78,19 @@ class AdminManagementTest extends TestCase
             ->post('/admin/products', [
                 'name' => 'Kaeggie Travel Pillow',
                 'description' => 'Bantal travel nyaman untuk anak',
-                'price' => 199000,
-                'stock' => 15,
                 'category_id' => $category->id,
+                'variants' => [
+                    [
+                        'name' => 'M',
+                        'price' => 199000,
+                        'stock' => 15,
+                        'pack_weight_g' => 450,
+                        'pack_length_cm' => 28,
+                        'pack_width_cm' => 20,
+                        'pack_height_cm' => 8,
+                        'is_active' => true,
+                    ],
+                ],
             ])
             ->assertRedirect('/admin/products');
 
@@ -91,9 +101,20 @@ class AdminManagementTest extends TestCase
             ->put('/admin/products/' . $product->id, [
                 'name' => 'Kaeggie Travel Pillow Pro',
                 'description' => 'Bantal travel ergonomis',
-                'price' => 219000,
-                'stock' => 20,
                 'category_id' => $category->id,
+                'variants' => [
+                    [
+                        'id' => $product->variants()->firstOrFail()->id,
+                        'name' => 'M',
+                        'price' => 219000,
+                        'stock' => 20,
+                        'pack_weight_g' => 450,
+                        'pack_length_cm' => 28,
+                        'pack_width_cm' => 20,
+                        'pack_height_cm' => 8,
+                        'is_active' => true,
+                    ],
+                ],
             ])
             ->assertRedirect('/admin/products');
 

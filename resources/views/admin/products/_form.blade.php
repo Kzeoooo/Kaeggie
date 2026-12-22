@@ -1,93 +1,275 @@
+@php
+    $initialVariants = old('variants');
+    if (! is_array($initialVariants)) {
+        if (isset($product) && $product->relationLoaded('variants') ? $product->variants->isNotEmpty() : (isset($product) && $product->variants()->exists())) {
+            $initialVariants = $product->variants->map(fn ($v) => [
+                'id' => $v->id,
+                'name' => $v->name,
+                'price' => $v->price,
+                'stock' => $v->stock,
+                'pack_weight_g' => $v->pack_weight_g,
+                'age_recommendation' => $v->age_recommendation,
+                'sort_order' => $v->sort_order,
+                'is_active' => $v->is_active,
+                'existing_image_url' => $v->image_path ? Storage::url($v->image_path) : null,
+                'remove_image' => false,
+            ])->values()->all();
+        } else {
+            $initialVariants = [[
+                'id' => null,
+                'name' => 'S',
+                'price' => '',
+                'stock' => 0,
+                'pack_weight_g' => '',
+                'age_recommendation' => '',
+                'sort_order' => 0,
+                'is_active' => true,
+                'existing_image_url' => null,
+                'remove_image' => false,
+            ]];
+        }
+    } else {
+        $existingById = isset($product) ? $product->variants->keyBy('id') : collect();
+        $initialVariants = collect($initialVariants)->map(function ($row, $idx) use ($existingById) {
+            $existing = ! empty($row['id']) ? $existingById->get((int) $row['id']) : null;
+            return [
+                'id' => $row['id'] ?? null,
+                'name' => $row['name'] ?? '',
+                'price' => $row['price'] ?? '',
+                'stock' => $row['stock'] ?? 0,
+                'pack_weight_g' => $row['pack_weight_g'] ?? '',
+                'age_recommendation' => $row['age_recommendation'] ?? '',
+                'sort_order' => $row['sort_order'] ?? $idx,
+                'is_active' => filter_var($row['is_active'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                'existing_image_url' => $existing && $existing->image_path ? Storage::url($existing->image_path) : null,
+                'remove_image' => filter_var($row['remove_image'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            ];
+        })->values()->all();
+    }
+@endphp
+
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-    
     <div class="lg:col-span-2 space-y-6">
-        
         <div>
-            <label class="block text-sm font-semibold text-brand-ink mb-2">Product Name</label>
-            <input type="text" name="name" 
-                   value="{{ old('name', $product->name ?? '') }}" 
-                   class="w-full border-brand-gray-light/60 rounded-xl focus:ring-brand-pink focus:border-brand-pink py-3 px-4 bg-gray-50 focus:bg-white transition-colors"
-                   placeholder="e.g. Organic Cotton T-Shirt">
+            <label class="block text-sm font-semibold text-brand-ink mb-2">Nama Produk</label>
+            <input type="text" name="name"
+                   value="{{ old('name', $product->name ?? '') }}"
+                   class="w-full rounded-xl border-stone-300 bg-white text-stone-900 placeholder:text-stone-400 focus:border-brand-pink focus:ring-2 focus:ring-brand-pink/20 py-3 px-4 transition-colors"
+                   placeholder="Contoh: Hugging Pillow">
             @error('name')<p class="text-red-500 text-sm mt-1">{{ $message }}</p>@enderror
         </div>
 
         <div>
-            <label class="block text-sm font-semibold text-brand-ink mb-2">Description</label>
-            <textarea name="description" rows="5" 
-                      class="w-full border-brand-gray-light/60 rounded-xl focus:ring-brand-pink focus:border-brand-pink py-3 px-4 bg-gray-50 focus:bg-white transition-colors resize-none"
-                      placeholder="Explain your product details here...">{{ old('description', $product->description ?? '') }}</textarea>
+            <label class="block text-sm font-semibold text-brand-ink mb-2">Deskripsi</label>
+            <textarea name="description" rows="5"
+                      class="w-full rounded-xl border-stone-300 bg-white text-stone-900 placeholder:text-stone-400 focus:border-brand-pink focus:ring-2 focus:ring-brand-pink/20 py-3 px-4 transition-colors resize-none"
+                      placeholder="Jelaskan detail produk...">{{ old('description', $product->description ?? '') }}</textarea>
             @error('description')<p class="text-red-500 text-sm mt-1">{{ $message }}</p>@enderror
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-                <label class="block text-sm font-semibold text-brand-ink mb-2">Price (IDR)</label>
-                <div class="relative">
-                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-brand-gray text-sm">Rp</span>
-                    <input type="number" step="1" name="price" 
-                           value="{{ old('price', $product->price ?? '') }}" 
-                           class="w-full pl-10 border-brand-gray-light/60 rounded-xl focus:ring-brand-pink focus:border-brand-pink py-3 px-4 bg-gray-50 focus:bg-white transition-colors"
-                           placeholder="0">
-                </div>
-                @error('price')<p class="text-red-500 text-sm mt-1">{{ $message }}</p>@enderror
-            </div>
-
-            <div>
-                <label class="block text-sm font-semibold text-brand-ink mb-2">Stock</label>
-                <input type="number" step="1" min="0" name="stock"
-                       value="{{ old('stock', $product->stock ?? 0) }}"
-                       class="w-full border-brand-gray-light/60 rounded-xl focus:ring-brand-pink focus:border-brand-pink py-3 px-4 bg-gray-50 focus:bg-white transition-colors"
-                       placeholder="0">
-                @error('stock')<p class="text-red-500 text-sm mt-1">{{ $message }}</p>@enderror
-            </div>
-
-            <div>
-                <label class="block text-sm font-semibold text-brand-ink mb-2">Category</label>
-                <select name="category_id" 
-                        class="w-full border-brand-gray-light/60 rounded-xl focus:ring-brand-pink focus:border-brand-pink py-3 px-4 bg-gray-50 focus:bg-white transition-colors cursor-pointer">
-                    <option value="">-- Select Category --</option>
-                    @foreach($categories ?? [] as $cat)
-                        <option value="{{ $cat->id }}" {{ (string)($cat->id) === (string) old('category_id', $product->category_id ?? '') ? 'selected' : '' }}>
-                            {{ $cat->name }}
-                        </option>
-                    @endforeach
-                </select>
-                @error('category_id')<p class="text-red-500 text-sm mt-1">{{ $message }}</p>@enderror
-            </div>
+        <div>
+            <label class="block text-sm font-semibold text-brand-ink mb-2">Kategori</label>
+            <select name="category_id"
+                    class="w-full rounded-xl border-stone-300 bg-white text-stone-900 focus:border-brand-pink focus:ring-2 focus:ring-brand-pink/20 py-3 px-4 transition-colors cursor-pointer">
+                <option value="">-- Pilih Kategori --</option>
+                @foreach($categories ?? [] as $cat)
+                    <option value="{{ $cat->id }}" {{ (string)($cat->id) === (string) old('category_id', $product->category_id ?? '') ? 'selected' : '' }}>
+                        {{ $cat->name }}
+                    </option>
+                @endforeach
+            </select>
+            @error('category_id')<p class="text-red-500 text-sm mt-1">{{ $message }}</p>@enderror
         </div>
     </div>
 
-    <div class="lg:col-span-1">
-        <label class="block text-sm font-semibold text-brand-ink mb-2">Product Image</label>
-        
-        <div class="relative w-full h-80 bg-gray-50 border-2 border-dashed border-brand-gray-light/60 rounded-2xl flex flex-col items-center justify-center overflow-hidden hover:bg-brand-surface transition-colors group">
-            
-            <input type="file" name="image" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
-            
-            @if(!empty($product->image))
-                <img src="{{ asset('storage/'.$product->image) }}" class="absolute inset-0 w-full h-full object-cover">
-                <div class="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                    <p class="text-white font-medium text-sm">Click to Change</p>
+    <div class="lg:col-span-1 space-y-3" x-data="{ previewUrl: @js(!empty($product->image) ? Storage::url($product->image) : null), removeProductImage: false }">
+        <label class="block text-sm font-semibold text-brand-ink">Foto Utama Produk</label>
+
+        <div class="relative w-full h-72 bg-stone-50 border-2 border-dashed border-stone-300 rounded-2xl flex flex-col items-center justify-center overflow-hidden hover:bg-brand-surface transition-colors group">
+            <input type="file" name="image" accept="image/jpeg,image/png,image/webp"
+                   @change="const f = $event.target.files[0]; if (f) { previewUrl = URL.createObjectURL(f); removeProductImage = false; }"
+                   class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+
+            <template x-if="previewUrl && !removeProductImage">
+                <div class="w-full h-full relative">
+                    <img :src="previewUrl" alt="Preview Produk" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                        <p class="text-white font-medium text-sm">Klik untuk Ganti</p>
+                    </div>
                 </div>
-            @else
+            </template>
+
+            <template x-if="!previewUrl || removeProductImage">
                 <div class="text-center p-6 space-y-3">
-                    <div class="w-12 h-12 bg-gray-100 text-brand-ink rounded-full flex items-center justify-center mx-auto">
+                    <div class="w-12 h-12 bg-white border border-stone-200 text-brand-ink rounded-full flex items-center justify-center mx-auto">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
                     </div>
-                    <p class="text-brand-gray text-sm">Drag & Drop or <span class="text-brand-pink-600 font-semibold">Click</span> to Upload</p>
-                    <p class="text-xs text-brand-gray">JPG, PNG</p>
+                    <p class="text-brand-gray text-sm">Drag &amp; Drop atau <span class="text-brand-pink-600 font-semibold">Klik</span> untuk Unggah</p>
+                    <p class="text-xs text-brand-gray">JPG, PNG, WEBP (maks. 2MB)</p>
                 </div>
-            @endif
+            </template>
         </div>
+
+        @if(!empty($product->image))
+            <label class="inline-flex items-center gap-2 text-xs font-medium text-red-600 cursor-pointer">
+                <input type="checkbox" name="remove_image" value="1" x-model="removeProductImage" class="rounded border-stone-300 text-red-600 focus:ring-red-500">
+                Hapus foto utama produk saat disimpan
+            </label>
+        @endif
         @error('image')<p class="text-red-500 text-sm mt-1">{{ $message }}</p>@enderror
     </div>
 </div>
 
-<div class="mt-8 pt-6 border-t border-brand-gray-light/40 flex justify-end gap-4">
-    <a href="{{ route('admin.products.index') }}" class="px-6 py-3 rounded-2xl border border-brand-gray-light/60 text-brand-gray hover:bg-gray-50 transition-colors font-medium">
-        Cancel
+{{-- BAGIAN VARIAN DINAMIS --}}
+<div class="mt-10 pt-8 border-t border-stone-200"
+     x-data="{
+        variants: @js($initialVariants),
+        addVariant() {
+            this.variants.push({
+                id: null,
+                name: '',
+                price: '',
+                stock: 0,
+                pack_weight_g: '',
+                age_recommendation: '',
+                sort_order: this.variants.length,
+                is_active: true,
+                existing_image_url: null,
+                preview_url: null,
+                remove_image: false
+            });
+        },
+        removeVariant(index) {
+            if (this.variants.length <= 1) return;
+            this.variants.splice(index, 1);
+        },
+        missingWeight(v) {
+            if (!v.is_active) return false;
+            return !(Number(v.pack_weight_g) > 0);
+        }
+     }">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+        <div>
+            <h2 class="text-xl font-bold font-display text-brand-ink">Varian Ukuran</h2>
+            <p class="text-xs text-brand-gray mt-1">
+                Setiap varian mewakili ukuran produk (mis. S, M, L, XL, XXL) beserta berat paket jadi dalam kondisi vakum.
+            </p>
+        </div>
+        <button type="button" @click="addVariant()"
+                class="px-4 py-2.5 bg-brand-pink-soft text-brand-pink-600 font-semibold rounded-2xl hover:bg-brand-pink-600 hover:text-white transition-colors text-sm">
+            + Tambah Varian
+        </button>
+    </div>
+
+    @if($errors->has('variants') || $errors->has('variants.*'))
+        <div class="mb-5 p-4 bg-red-50 border border-red-200 text-red-700 rounded-2xl text-sm">
+            Periksa kembali data varian: {{ $errors->first('variants') ?: $errors->first('variants.*') }}
+        </div>
+    @endif
+
+    <div class="space-y-5">
+        <template x-for="(v, index) in variants" :key="index">
+            <div class="rounded-2xl border border-stone-300 bg-white p-5 shadow-sm space-y-4">
+                <input type="hidden" :name="`variants[${index}][id]`" :value="v.id ?? ''">
+                <input type="hidden" :name="`variants[${index}][sort_order]`" :value="index">
+
+                {{-- Header Kartu Varian --}}
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-stone-200">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span class="px-3 py-1 rounded-full bg-brand-surface border border-stone-300 text-xs font-bold text-brand-ink" x-text="`Varian #${index + 1}`"></span>
+
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-stone-800 cursor-pointer">
+                            <input type="hidden" :name="`variants[${index}][is_active]`" value="0">
+                            <input type="checkbox" :name="`variants[${index}][is_active]`" value="1" x-model="v.is_active"
+                                   class="rounded border-stone-300 text-brand-pink-600 focus:ring-2 focus:ring-brand-pink/20">
+                            Aktif
+                        </label>
+
+                        <template x-if="missingWeight(v)">
+                            <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold border border-amber-200">
+                                Peringatan: Berat paket vakum (gram) wajib diisi untuk varian aktif
+                            </span>
+                        </template>
+                    </div>
+
+                    <button type="button" @click="removeVariant(index)" x-show="variants.length > 1"
+                            class="text-xs font-semibold text-red-600 hover:text-red-700 hover:underline">
+                        Hapus Varian
+                    </button>
+                </div>
+
+                {{-- Field Inti Varian --}}
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-800 mb-1">Ukuran / Nama Varian *</label>
+                        <input type="text" :name="`variants[${index}][name]`" x-model="v.name" required
+                               placeholder="S / M / L / XL / XXL"
+                               class="w-full rounded-xl border-stone-300 bg-white text-stone-900 placeholder:text-stone-400 focus:border-brand-pink focus:ring-2 focus:ring-brand-pink/20 text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-800 mb-1">Harga (IDR) *</label>
+                        <input type="number" min="0" step="1" :name="`variants[${index}][price]`" x-model="v.price" required
+                               placeholder="150000"
+                               class="w-full rounded-xl border-stone-300 bg-white text-stone-900 placeholder:text-stone-400 focus:border-brand-pink focus:ring-2 focus:ring-brand-pink/20 text-sm tabular-nums">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-800 mb-1">Stok *</label>
+                        <input type="number" min="0" step="1" :name="`variants[${index}][stock]`" x-model="v.stock" required
+                               placeholder="10"
+                               class="w-full rounded-xl border-stone-300 bg-white text-stone-900 placeholder:text-stone-400 focus:border-brand-pink focus:ring-2 focus:ring-brand-pink/20 text-sm tabular-nums">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-800 mb-1">Berat Paket Vakum (gram) *</label>
+                        <input type="number" min="1" step="1" :name="`variants[${index}][pack_weight_g]`" x-model="v.pack_weight_g"
+                               placeholder="500"
+                               class="w-full rounded-xl border-stone-300 bg-white text-stone-900 placeholder:text-stone-400 focus:border-brand-pink focus:ring-2 focus:ring-brand-pink/20 text-sm tabular-nums">
+                        <p class="text-[11px] text-brand-gray mt-1">Berat paket jadi siap kirim dalam kondisi vakum</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-800 mb-1">Info Ukuran / Usia (Opsional)</label>
+                        <input type="text" :name="`variants[${index}][age_recommendation]`" x-model="v.age_recommendation"
+                               placeholder="18x38 cm • 1 - 2 tahun"
+                               class="w-full rounded-xl border-stone-300 bg-white text-stone-900 placeholder:text-stone-400 focus:border-brand-pink focus:ring-2 focus:ring-brand-pink/20 text-sm">
+                    </div>
+                </div>
+
+                {{-- Foto Opsional Per Varian --}}
+                <div class="pt-3 border-t border-stone-200 flex flex-col sm:flex-row sm:items-center gap-4">
+                    <div class="w-16 h-16 rounded-xl bg-stone-50 border border-stone-300 overflow-hidden flex items-center justify-center shrink-0">
+                        <template x-if="(v.preview_url || v.existing_image_url) && !v.remove_image">
+                            <img :src="v.preview_url || v.existing_image_url" alt="Preview Varian" class="w-full h-full object-cover">
+                        </template>
+                        <template x-if="(!v.preview_url && !v.existing_image_url) || v.remove_image">
+                            <span class="text-[10px] text-brand-gray text-center px-1">No Img</span>
+                        </template>
+                    </div>
+                    <div class="flex-1 space-y-2">
+                        <label class="block text-xs font-semibold text-stone-800">Foto Varian (Opsional, JPG/PNG/WEBP maks. 2MB)</label>
+                        <input type="file" :name="`variants[${index}][image]`" accept="image/jpeg,image/png,image/webp"
+                               @change="const f = $event.target.files[0]; if (f) { v.preview_url = URL.createObjectURL(f); v.remove_image = false; }"
+                               class="block w-full text-xs text-brand-gray file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-brand-pink-soft file:text-brand-pink-600 hover:file:bg-brand-pink-600 hover:file:text-white">
+                        <template x-if="v.existing_image_url">
+                            <label class="inline-flex items-center gap-2 text-xs text-red-600 cursor-pointer">
+                                <input type="checkbox" :name="`variants[${index}][remove_image]`" value="1" x-model="v.remove_image" class="rounded border-stone-300 text-red-600">
+                                Hapus foto varian ini
+                            </label>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
+</div>
+
+<div class="mt-8 pt-6 border-t border-stone-200 flex justify-end gap-4">
+    <a href="{{ route('admin.products.index') }}" class="px-6 py-3 rounded-2xl border border-stone-300 text-brand-ink hover:bg-stone-50 transition-colors font-medium">
+        Batal
     </a>
     <button type="submit" class="px-6 py-3 rounded-2xl bg-brand-pink-600 text-white hover:bg-brand-ink hover:shadow-lg transition-all transform hover:-translate-y-1 font-semibold">
-        Save Product
+        Simpan Produk
     </button>
 </div>

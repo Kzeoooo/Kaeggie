@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -12,87 +13,110 @@ class ProductSeeder extends Seeder
     use WithoutModelEvents;
 
     /**
-     * Run the database seeds.
+     * Seed katalog Kaeggie khusus lingkungan local/testing.
+     * Nilai harga, stok, berat, dan dimensi paket vakum bertanda DATA UJI adalah placeholder uji coba.
      */
     public function run(): void
     {
-        // sample categories
-        $categories = collect([
-            ['name' => 'Kemasan Makanan', 'slug' => 'kemasan-makanan'],
-            ['name' => 'Kemasan Minuman', 'slug' => 'kemasan-minuman'],
-            ['name' => 'Kemasan Pakaian', 'slug' => 'kemasan-pakaian'],
-            ['name' => 'Clothing', 'slug' => 'clothing'],
-            ['name' => 'Accessories', 'slug' => 'accessories'],
-            ['name' => 'Home', 'slug' => 'home'],
-        ])->map(function ($c) {
-            return Category::firstOrCreate(['slug' => $c['slug']], ['name' => $c['name']]);
-        });
+        if (app()->environment('production')) {
+            return;
+        }
 
-        // sample products
-        $samples = [
+        $category = Category::firstOrCreate(
+            ['slug' => 'hugging-pillow'],
+            ['name' => 'Hugging Pillow']
+        );
+
+        $product = Product::updateOrCreate(
+            ['slug' => 'hugging-pillow'],
             [
-                'name' => 'Kemasan Makanan Premium',
-                'slug' => 'kemasan-makanan-premium',
-                'description' => 'Kemasan makanan berkualitas tinggi untuk produk makanan.',
-                'price' => 25000,
-                'category' => 'kemasan-makanan',
+                'name' => 'Hugging Pillow',
+                'description' => 'Bantal peluk bayi dan anak dari Kaeggie. Dikirim dalam kondisi vakum.',
+                'price' => 150000, // DATA UJI
+                'stock' => 40, // DATA UJI
+                'category_id' => $category->id,
                 'image' => null,
+            ]
+        );
+
+        // DATA UJI untuk harga, stok, berat paket jadi (gram), dan dimensi paket vakum (cm)
+        $variants = [
+            [
+                'name' => 'S',
+                'price' => 150000, // DATA UJI
+                'stock' => 10, // DATA UJI
+                'pack_weight_g' => 350, // DATA UJI
+                'pack_length_cm' => 24, // DATA UJI
+                'pack_width_cm' => 16, // DATA UJI
+                'pack_height_cm' => 6, // DATA UJI
+                'flat_width_cm' => 13,
+                'flat_length_cm' => 30,
+                'age_recommendation' => 'Newborn - 1 tahun',
+                'sort_order' => 1,
+                'is_active' => true,
             ],
             [
-                'name' => 'Kemasan Minuman Botol',
-                'slug' => 'kemasan-minuman-botol',
-                'description' => 'Kemasan minuman untuk botol dengan desain menarik.',
-                'price' => 15000,
-                'category' => 'kemasan-minuman',
-                'image' => null,
+                'name' => 'M',
+                'price' => 190000, // DATA UJI
+                'stock' => 10, // DATA UJI
+                'pack_weight_g' => 500, // DATA UJI
+                'pack_length_cm' => 28, // DATA UJI
+                'pack_width_cm' => 20, // DATA UJI
+                'pack_height_cm' => 8, // DATA UJI
+                'flat_width_cm' => 18,
+                'flat_length_cm' => 38,
+                'age_recommendation' => '1 - 2 tahun',
+                'sort_order' => 2,
+                'is_active' => true,
             ],
             [
-                'name' => 'Kemasan Pakaian Fashion',
-                'slug' => 'kemasan-pakaian-fashion',
-                'description' => 'Kemasan pakaian stylish untuk produk fashion.',
-                'price' => 35000,
-                'category' => 'kemasan-pakaian',
-                'image' => null,
+                'name' => 'L',
+                'price' => 240000, // DATA UJI
+                'stock' => 10, // DATA UJI
+                'pack_weight_g' => 750, // DATA UJI
+                'pack_length_cm' => 34, // DATA UJI
+                'pack_width_cm' => 24, // DATA UJI
+                'pack_height_cm' => 10, // DATA UJI
+                'flat_width_cm' => 25,
+                'flat_length_cm' => 55,
+                'age_recommendation' => '3 - 5 tahun',
+                'sort_order' => 3,
+                'is_active' => true,
             ],
             [
-                'name' => 'Basic T-Shirt',
-                'slug' => 'basic-t-shirt',
-                'description' => 'Comfortable cotton t-shirt in multiple colors.',
-                'price' => 99000,
-                'category' => 'clothing',
-                'image' => 'products/g14UDFBrdgXZ8cRgKNziSjVfJluSEfPnp0vZbfZQ.jpg',
+                'name' => 'XL',
+                'price' => 320000, // DATA UJI
+                'stock' => 10, // DATA UJI
+                'pack_weight_g' => 1100, // DATA UJI
+                'pack_length_cm' => 42, // DATA UJI
+                'pack_width_cm' => 30, // DATA UJI
+                'pack_height_cm' => 12, // DATA UJI
+                'flat_width_cm' => 30,
+                'flat_length_cm' => 86,
+                'age_recommendation' => '6 tahun - dewasa',
+                'sort_order' => 4,
+                'is_active' => true,
             ],
             [
-                'name' => 'Leather Wallet',
-                'slug' => 'leather-wallet',
-                'description' => 'Slim leather wallet with multiple card slots.',
-                'price' => 149000,
-                'category' => 'accessories',
-                'image' => 'products/pfZ3j3MIqtqx0RUAOxbdwxj5PBG2t6nAzTB8tu8d.jpg',
-            ],
-            [
-                'name' => 'Ceramic Mug',
-                'slug' => 'ceramic-mug',
-                'description' => 'Handmade ceramic mug, dishwasher safe.',
-                'price' => 65000,
-                'category' => 'home',
-                'image' => 'products/QAGIK5isNBEYC9YwCB66OAdjJzXaBbbsXpikNFIs.jpg',
+                'name' => 'XXL',
+                'price' => 0, // DATA UJI (belum tersedia)
+                'stock' => 0, // DATA UJI
+                'pack_weight_g' => null,
+                'pack_length_cm' => null,
+                'pack_width_cm' => null,
+                'pack_height_cm' => null,
+                'flat_width_cm' => null,
+                'flat_length_cm' => null,
+                'age_recommendation' => null,
+                'sort_order' => 5,
+                'is_active' => true,
             ],
         ];
 
-        foreach ($samples as $s) {
-            $category = Category::where('slug', $s['category'])->first();
-
-            Product::updateOrCreate(
-                ['slug' => $s['slug']],
-                [
-                    'name' => $s['name'],
-                    'description' => $s['description'],
-                    'price' => $s['price'],
-                    'stock' => $s['stock'] ?? 20,
-                    'category_id' => $category?->id,
-                    'image' => $s['image'] ?? null,
-                ]
+        foreach ($variants as $variant) {
+            ProductVariant::updateOrCreate(
+                ['product_id' => $product->id, 'name' => $variant['name']],
+                $variant
             );
         }
     }

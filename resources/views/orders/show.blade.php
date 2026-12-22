@@ -259,6 +259,9 @@
                 <h3 class="font-bold text-brand-ink mb-2 uppercase text-xs tracking-wider">Alamat Pengiriman</h3>
                 <p class="font-medium text-brand-ink">{{ $order->recipient_name }}</p>
                 <p class="mt-1 leading-relaxed">{{ $order->address }}</p>
+                @if($order->shipping_city || $order->shipping_province)
+                    <p class="mt-1 text-xs text-brand-gray">{{ $order->shipping_city }}{{ $order->shipping_city && $order->shipping_province ? ', ' : '' }}{{ $order->shipping_province }}</p>
+                @endif
             </div>
         </div>
 
@@ -275,15 +278,50 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100">
                         @foreach($order->items as $item)
+                        @php
+                            $itemUnitPrice = (int) ($item->unit_price ?: $item->price);
+                            $itemThumb = $item->variant?->image_url ?? $item->product?->image_url ?? asset('images/brand/logo-stacked-dark.png');
+                            $itemTitle = $item->product_name ?? $item->product?->name ?? 'Produk';
+                            $itemVariant = $item->variant_name ?? $item->variant?->name;
+                        @endphp
                         <tr class="hover:bg-brand-surface/50 transition-colors">
-                            <td class="px-4 py-3 font-medium text-brand-ink">{{ $item->product->name }}</td>
-                            <td class="px-4 py-3 text-right text-brand-gray tabular-nums">Rp {{ number_format($item->price, 0, ',', '.') }}</td>
+                            <td class="px-4 py-3">
+                                <div class="flex items-center gap-3">
+                                    <img src="{{ $itemThumb }}" alt="{{ $itemTitle }}" class="w-11 h-11 rounded-lg object-cover border border-brand-gray-light/40 shrink-0">
+                                    <div>
+                                        <div class="font-medium text-brand-ink">{{ $itemTitle }}</div>
+                                        @if($itemVariant)
+                                            <div class="text-xs text-brand-gray">Ukuran: {{ $itemVariant }}</div>
+                                        @endif
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3 text-right text-brand-gray tabular-nums">Rp {{ number_format($itemUnitPrice, 0, ',', '.') }}</td>
                             <td class="px-4 py-3 text-center text-brand-gray tabular-nums">{{ $item->quantity }}</td>
-                            <td class="px-4 py-3 text-right font-semibold text-brand-ink tabular-nums">Rp {{ number_format($item->price * $item->quantity, 0, ',', '.') }}</td>
+                            <td class="px-4 py-3 text-right font-semibold text-brand-ink tabular-nums">Rp {{ number_format($itemUnitPrice * $item->quantity, 0, ',', '.') }}</td>
                         </tr>
                         @endforeach
                     </tbody>
                     <tfoot class="bg-gray-50">
+                        @if((int) $order->subtotal > 0)
+                        <tr>
+                            <td colspan="3" class="px-4 pt-3 pb-1 text-right text-xs text-brand-gray">Subtotal</td>
+                            <td class="px-4 pt-3 pb-1 text-right font-medium text-brand-ink tabular-nums">
+                                Rp {{ number_format($order->subtotal, 0, ',', '.') }}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td colspan="3" class="px-4 py-1 text-right text-xs text-brand-gray">
+                                Ongkir {{ $order->shipping_courier ?: 'JNE' }} {{ $order->shipping_service ?: 'REG' }}
+                                @if($order->shipping_chargeable_kg)
+                                    ({{ $order->shipping_chargeable_kg }} kg)
+                                @endif
+                            </td>
+                            <td class="px-4 py-1 text-right font-medium text-brand-ink tabular-nums">
+                                Rp {{ number_format($order->shipping_cost, 0, ',', '.') }}
+                            </td>
+                        </tr>
+                        @endif
                         <tr>
                             <td colspan="3" class="px-4 py-4 text-right font-bold text-brand-gray uppercase text-xs tracking-wider">Total Pembayaran</td>
                             <td class="px-4 py-4 text-right text-lg font-bold text-brand-ink tabular-nums">

@@ -24,7 +24,7 @@ class CategoryController extends Controller
     {
         $category = Category::where('slug', $categorySlug)->firstOrFail();
 
-        $products = $category->products()->with('category')->latest()->paginate(12);
+        $products = $category->products()->with(['category', 'variants'])->latest()->paginate(12);
 
         $categories = Category::all();
         $categoryName = $category->name;

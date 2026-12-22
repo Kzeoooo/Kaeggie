@@ -65,7 +65,7 @@
                         </svg>
                         <span>Cart</span>
                         <span class="ms-2 bg-brand-ink text-white rounded-full px-2 py-0.5 text-xs">
-                            {{ array_sum(session('cart', [])) ?: 0 }}
+                            {{ array_sum(session('cart_v2', [])) ?: 0 }}
                         </span>
                     </a>
                 @endif

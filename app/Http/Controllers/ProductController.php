@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
-use App\Models\Category;
 use App\Models\Rating;
+use App\Services\CurrencyService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Services\CurrencyService;
 
 class ProductController extends Controller
 {
@@ -19,7 +19,7 @@ class ProductController extends Controller
     {
         $currency = $currencyService->getCurrentCurrency();
 
-        $query = Product::with('category')->latest();
+        $query = Product::with(['category', 'variants'])->latest();
 
         if ($request->filled('q')) {
             $query->where('name', 'like', '%' . $request->q . '%');
@@ -39,7 +39,8 @@ class ProductController extends Controller
         $errorMessage = $result['message'];
 
         foreach ($products as $product) {
-            $product->converted_price = $product->price * $rate;
+            $product->converted_price = $product->price_from * $rate;
+            $product->converted_price_to = $product->price_to * $rate;
         }
 
         return view('products.index', compact(
@@ -59,21 +60,42 @@ class ProductController extends Controller
     {
         $currency = $currencyService->getCurrentCurrency();
 
-        $product->load(['category', 'ratings' => fn ($q) => $q->with('user')->latest()]);
+        $product->load([
+            'category',
+            'activeVariants',
+            'variants',
+            'ratings' => fn ($q) => $q->with('user')->latest(),
+        ]);
 
         $result = $currencyService->getRate($currency);
         $rate = $result['rate'];
 
-        $product->converted_price = $product->price * $rate;
+        $product->converted_price = $product->price_from * $rate;
 
-        $relatedProducts = Product::where('category_id', $product->category_id)
+        $activeVariants = $product->activeVariants;
+        $variantsPayload = $activeVariants->map(function ($variant) use ($rate) {
+            return [
+                'id' => $variant->id,
+                'name' => $variant->name,
+                'price' => (int) $variant->price,
+                'converted_price' => round($variant->price * $rate, 2),
+                'stock' => (int) $variant->stock,
+                'age_recommendation' => $variant->age_recommendation,
+                'flat_width_cm' => $variant->flat_width_cm,
+                'flat_length_cm' => $variant->flat_length_cm,
+                'image_url' => $variant->image_url,
+            ];
+        })->values();
+
+        $relatedProducts = Product::with('variants')
+            ->where('category_id', $product->category_id)
             ->where('id', '!=', $product->id)
             ->latest()
             ->limit(4)
             ->get();
 
         foreach ($relatedProducts as $relatedProduct) {
-            $relatedProduct->converted_price = $relatedProduct->price * $rate;
+            $relatedProduct->converted_price = $relatedProduct->price_from * $rate;
         }
 
         $user = Auth::user();
@@ -95,8 +117,11 @@ class ProductController extends Controller
 
         return view('products.show', compact(
             'product',
+            'activeVariants',
+            'variantsPayload',
             'relatedProducts',
             'currency',
+            'rate',
             'canReview',
             'hasReviewed'
         ));

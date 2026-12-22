@@ -51,38 +51,45 @@
                                 </thead>
                                 <tbody class="divide-y divide-gray-50">
                                     @foreach($order->items as $item)
+                                        @php
+                                            $itemUnitPrice = (int) ($item->unit_price ?: $item->price);
+                                            $itemThumb = $item->variant?->image_url ?? $item->product?->image_url ?? asset('images/brand/logo-stacked-dark.png');
+                                            $itemTitle = $item->product_name ?? $item->product?->name ?? 'Product Deleted';
+                                            $itemVariant = $item->variant_name ?? $item->variant?->name;
+                                        @endphp
                                         <tr>
                                             <td class="py-4">
                                                 <div class="flex items-center gap-4">
                                                     <div class="h-16 w-16 rounded-xl bg-gray-100 border border-gray-100 flex-shrink-0 overflow-hidden">
-                                                        @if($item->product && $item->product->image)
-                                                            <img src="{{ asset('storage/' . $item->product->image) }}" class="w-full h-full object-cover">
-                                                        @else
-                                                            <div class="w-full h-full flex items-center justify-center text-gray-400">
-                                                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                                                            </div>
-                                                        @endif
+                                                        <img src="{{ $itemThumb }}" alt="{{ $itemTitle }}" class="w-full h-full object-cover">
                                                     </div>
                                                     <div>
-                                                        <p class="font-bold text-brand-ink">{{ $item->product->name ?? 'Product Deleted' }}</p>
-                                                        <p class="text-xs text-brand-gray">SKU: #{{ $item->product_id }}</p>
+                                                        <p class="font-bold text-brand-ink">{{ $itemTitle }}</p>
+                                                        @if($itemVariant)
+                                                            <p class="text-xs text-brand-pink-600 font-semibold">Ukuran: {{ $itemVariant }}</p>
+                                                        @endif
+                                                        <p class="text-xs text-brand-gray">SKU: #{{ $item->variant_id ?? $item->product_id }}</p>
                                                     </div>
                                                 </div>
                                             </td>
                                             <td class="py-4 text-center font-semibold text-brand-gray tabular-nums">x{{ $item->quantity }}</td>
-                                            <td class="py-4 text-right text-brand-gray tabular-nums">Rp {{ number_format($item->price, 0, ',', '.') }}</td>
-                                            <td class="py-4 text-right font-bold text-brand-ink tabular-nums">Rp {{ number_format($item->quantity * $item->price, 0, ',', '.') }}</td>
+                                            <td class="py-4 text-right text-brand-gray tabular-nums">Rp {{ number_format($itemUnitPrice, 0, ',', '.') }}</td>
+                                            <td class="py-4 text-right font-bold text-brand-ink tabular-nums">Rp {{ number_format($item->quantity * $itemUnitPrice, 0, ',', '.') }}</td>
                                         </tr>
                                     @endforeach
                                 </tbody>
                                 <tfoot class="border-t-2 border-brand-gray-light/40">
                                     <tr>
                                         <td colspan="3" class="pt-6 text-right text-brand-gray">Subtotal</td>
-                                        <td class="pt-6 text-right font-bold text-brand-ink tabular-nums">Rp {{ number_format($order->total, 0, ',', '.') }}</td>
+                                        <td class="pt-6 text-right font-bold text-brand-ink tabular-nums">Rp {{ number_format($order->subtotal ?: $order->total, 0, ',', '.') }}</td>
                                     </tr>
                                     <tr>
-                                        <td colspan="3" class="pt-2 text-right text-brand-gray">Shipping (Flat)</td>
-                                        <td class="pt-2 text-right font-semibold text-brand-pink-600">Free</td>
+                                        <td colspan="3" class="pt-2 text-right text-brand-gray">
+                                            Shipping ({{ $order->shipping_courier ?: 'JNE' }} {{ $order->shipping_service ?: 'REG' }}@if($order->shipping_chargeable_kg), {{ $order->shipping_chargeable_kg }} kg @endif)
+                                        </td>
+                                        <td class="pt-2 text-right font-semibold text-brand-pink-600 tabular-nums">
+                                            {{ (int) $order->shipping_cost > 0 ? 'Rp ' . number_format($order->shipping_cost, 0, ',', '.') : 'Free' }}
+                                        </td>
                                     </tr>
                                     <tr>
                                         <td colspan="3" class="pt-4 text-right text-xl font-bold text-brand-ink">Grand Total</td>
@@ -165,6 +172,9 @@
                                 <div>
                                     <p class="text-xs text-brand-gray">Address</p>
                                     <p class="font-medium text-brand-ink leading-relaxed">{{ $order->address }}</p>
+                                    @if($order->shipping_city || $order->shipping_province)
+                                        <p class="text-xs text-brand-gray mt-1">{{ $order->shipping_city }}{{ $order->shipping_city && $order->shipping_province ? ', ' : '' }}{{ $order->shipping_province }}</p>
+                                    @endif
                                 </div>
                             </div>
                         </div>

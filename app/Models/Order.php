@@ -12,11 +12,21 @@ class Order extends Model
     protected $fillable = [
         'user_id',
         'number',
+        'subtotal',
         'total',
         'status',
         'recipient_name',
         'address',
         'phone',
+        'shipping_province',
+        'shipping_city',
+        'shipping_zone_id',
+        'shipping_courier',
+        'shipping_service',
+        'shipping_weight_g',
+        'shipping_volumetric_g',
+        'shipping_chargeable_kg',
+        'shipping_cost',
         'payment_method',
         'payment_status',
         'payment_reference',
@@ -28,7 +38,12 @@ class Order extends Model
     ];
 
     protected $casts = [
+        'subtotal' => 'integer',
         'total' => 'integer',
+        'shipping_weight_g' => 'integer',
+        'shipping_volumetric_g' => 'integer',
+        'shipping_chargeable_kg' => 'integer',
+        'shipping_cost' => 'integer',
         'expires_at' => 'datetime',
         'paid_at' => 'datetime',
     ];
@@ -36,6 +51,11 @@ class Order extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function shippingZone(): BelongsTo
+    {
+        return $this->belongsTo(ShippingZone::class, 'shipping_zone_id');
     }
 
     public function items(): HasMany

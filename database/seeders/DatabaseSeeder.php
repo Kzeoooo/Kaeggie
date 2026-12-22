@@ -15,17 +15,25 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $this->call([
+            AdminSeeder::class,
+            ShippingZoneSeeder::class,
         ]);
 
-        // Create admin user for demo
-        $this->call([AdminSeeder::class]);
+        if (app()->environment('production')) {
+            return;
+        }
 
-        // Seed sample categories and products for frontend
+        User::firstOrCreate(
+            ['email' => 'test@example.com'],
+            [
+                'name' => 'Test User',
+                'password' => bcrypt('password'),
+                'email_verified_at' => now(),
+                'role' => 'user',
+            ]
+        );
+
         $this->call([ProductSeeder::class]);
     }
 }

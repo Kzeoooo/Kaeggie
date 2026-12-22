@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\User;
 use App\Services\MidtransService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -35,6 +36,13 @@ class ExpirePendingOrdersTest extends TestCase
             'category_id' => $category->id,
         ]);
 
+        $variant = ProductVariant::factory()->create([
+            'product_id' => $product->id,
+            'name' => 'M',
+            'price' => 250000,
+            'stock' => $stock,
+        ]);
+
         $order = Order::create([
             'user_id' => $user->id,
             'number' => 'ORD-' . $reference,
@@ -51,6 +59,10 @@ class ExpirePendingOrdersTest extends TestCase
         OrderItem::create([
             'order_id' => $order->id,
             'product_id' => $product->id,
+            'variant_id' => $variant->id,
+            'product_name' => $product->name,
+            'variant_name' => $variant->name,
+            'unit_price' => 250000,
             'quantity' => $qty,
             'price' => 250000,
         ]);
@@ -64,7 +76,7 @@ class ExpirePendingOrdersTest extends TestCase
             'status' => 'pending',
         ]);
 
-        return [$order, $product];
+        return [$order, $variant];
     }
 
     public function test_expired_order_becomes_expired_and_restores_stock(): void

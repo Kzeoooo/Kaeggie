@@ -21,6 +21,12 @@
         </div>
     @endif
 
+    @if(session('warning'))
+        <div class="mb-6 bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-xl text-sm">
+            {{ session('warning') }}
+        </div>
+    @endif
+
     <div class="bg-white p-4 rounded-2xl border border-brand-gray-light/40 shadow-sm mb-6">
         <form method="GET" class="flex flex-col md:flex-row gap-4">
             
@@ -63,7 +69,8 @@
                     <tr class="bg-gray-50 border-b border-brand-gray-light/40 text-brand-ink uppercase text-xs tracking-wider">
                         <th class="px-6 py-4 font-bold">Product Info</th>
                         <th class="px-6 py-4 font-bold">Category</th>
-                        <th class="px-6 py-4 font-bold text-right">Price</th>
+                        <th class="px-6 py-4 font-bold text-right">Price Range</th>
+                        <th class="px-6 py-4 font-bold text-center">Total Stock</th>
                         <th class="px-6 py-4 font-bold text-center">Actions</th>
                     </tr>
                 </thead>
@@ -73,13 +80,7 @@
                         <td class="px-6 py-4">
                             <div class="flex items-center gap-4">
                                 <div class="w-16 h-16 rounded-xl overflow-hidden bg-gray-100 border border-gray-200 shrink-0 group-hover:border-brand-pink transition-colors">
-                                    @if($product->image)
-                                        <img src="{{ asset('storage/'.$product->image) }}" class="w-full h-full object-cover">
-                                    @else
-                                        <div class="w-full h-full flex items-center justify-center text-brand-gray">
-                                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                                        </div>
-                                    @endif
+                                    <img src="{{ $product->image_url }}" alt="{{ $product->name }}" class="w-full h-full object-cover">
                                 </div>
                                 <div>
                                     <div class="font-bold text-brand-ink text-lg">{{ $product->name }}</div>
@@ -99,7 +100,15 @@
                         </td>
 
                         <td class="px-6 py-4 text-right">
-                            <span class="font-bold text-brand-ink tabular-nums">Rp {{ number_format($product->price, 0, ',', '.') }}</span>
+                            @if($product->price_from !== $product->price_to)
+                                <span class="font-bold text-brand-ink tabular-nums">Rp {{ number_format($product->price_from, 0, ',', '.') }} – Rp {{ number_format($product->price_to, 0, ',', '.') }}</span>
+                            @else
+                                <span class="font-bold text-brand-ink tabular-nums">Rp {{ number_format($product->price_from, 0, ',', '.') }}</span>
+                            @endif
+                        </td>
+
+                        <td class="px-6 py-4 text-center">
+                            <span class="font-semibold text-brand-ink tabular-nums">{{ $product->total_stock }}</span>
                         </td>
 
                         <td class="px-6 py-4">
@@ -118,7 +127,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="4" class="px-6 py-12 text-center text-gray-500">
+                        <td colspan="5" class="px-6 py-12 text-center text-gray-500">
                             <div class="flex flex-col items-center justify-center">
                                 <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
                                     <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path></svg>

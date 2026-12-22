@@ -44,23 +44,29 @@
                             <tbody class="divide-y divide-gray-100">
                                 @foreach($items as $it)
                                 <tr class="hover:bg-gray-50 transition-colors">
-                                    {{-- Nama Produk --}}
-                                    <td class="px-6 py-4 font-medium text-brand-ink">
-                                        {{ $it['product']->name }}
+                                    {{-- Thumbnail + Nama Produk + Ukuran --}}
+                                    <td class="px-6 py-4">
+                                        <div class="flex items-center gap-3">
+                                            <img src="{{ $it['variant']->image_url }}" alt="{{ $it['product']->name }}" class="w-14 h-14 rounded-xl object-cover border border-brand-gray-light/40 shrink-0">
+                                            <div>
+                                                <div class="font-semibold text-brand-ink">{{ $it['product']->name }}</div>
+                                                <div class="text-xs text-brand-gray">Ukuran: <span class="font-semibold text-brand-pink-600">{{ $it['variant']->name }}</span></div>
+                                            </div>
+                                        </div>
                                     </td>
                                     
                                     {{-- Harga Satuan --}}
                                     <td class="px-6 py-4 text-brand-gray tabular-nums">
-                                        Rp {{ number_format($it['product']->price, 0, ',', '.') }}
+                                        Rp {{ number_format($it['unit_price'], 0, ',', '.') }}
                                     </td>
 
                                     {{-- Form Update Qty --}}
                                     <td class="px-6 py-4">
                                         <form action="{{ route('cart.update') }}" method="POST" class="flex items-center gap-2">
                                             @csrf
-                                            <input type="hidden" name="product_id" value="{{ $it['product']->id }}">
+                                            <input type="hidden" name="variant_id" value="{{ $it['variant']->id }}">
                                             
-                                            <input type="number" name="qty" value="{{ $it['qty'] }}" min="1" 
+                                            <input type="number" name="qty" value="{{ $it['qty'] }}" min="1" max="{{ min(99, (int) $it['variant']->stock) }}"
                                                    class="w-16 border-brand-gray-light/60 rounded-xl p-2 text-center text-sm focus:ring-brand-pink focus:border-brand-pink">
                                             
                                             {{-- Tombol Update (Checkmark) --}}
@@ -72,14 +78,14 @@
 
                                     {{-- Subtotal --}}
                                     <td class="px-6 py-4 text-right font-bold text-brand-ink tabular-nums">
-                                        Rp {{ number_format(($it['product']->price * $it['qty']), 0, ',', '.') }}
+                                        Rp {{ number_format($it['subtotal'], 0, ',', '.') }}
                                     </td>
 
                                     {{-- Tombol Hapus (Sampah) --}}
                                     <td class="px-6 py-4 text-right">
                                         <form action="{{ route('cart.remove') }}" method="POST">
                                             @csrf
-                                            <input type="hidden" name="product_id" value="{{ $it['product']->id }}">
+                                            <input type="hidden" name="variant_id" value="{{ $it['variant']->id }}">
                                             <button class="text-red-500 hover:text-red-700 transition-colors p-2 hover:bg-red-50 rounded-xl">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                                             </button>

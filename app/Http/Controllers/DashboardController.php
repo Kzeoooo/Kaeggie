@@ -46,7 +46,7 @@ class DashboardController extends Controller
 
             $categories = Category::select('id', 'name', 'slug')->get();
 
-            $popularProducts = Product::with('category')
+            $popularProducts = Product::with(['category', 'variants'])
                 ->when($search, function ($query, $search) {
                     return $query->where('name', 'like', "%{$search}%")
                                  ->orWhere('description', 'like', "%{$search}%");
@@ -56,16 +56,16 @@ class DashboardController extends Controller
                 ->get();
 
             foreach ($popularProducts as $product) {
-                $product->converted_price = $product->price * $rate;
+                $product->converted_price = $product->price_from * $rate;
             }
 
-            $bannerProduct = Product::inRandomOrder()->first();
+            $bannerProduct = Product::with('variants')->inRandomOrder()->first();
 
             if ($bannerProduct) {
-                $bannerProduct->converted_price = $bannerProduct->price * $rate;
+                $bannerProduct->converted_price = $bannerProduct->price_from * $rate;
             }
 
-            $cart = $request->session()->get('cart', []);
+            $cart = $request->session()->get('cart_v2', []);
             $cartCount = array_sum($cart);
 
             return view('dashboard', [

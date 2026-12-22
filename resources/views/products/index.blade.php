@@ -93,18 +93,9 @@
                 <div class="group relative bg-white rounded-3xl border border-brand-gray-light/40 overflow-hidden hover:shadow-2xl hover:shadow-brand-pink/10 transition-all duration-500 hover:-translate-y-2 flex flex-col h-full">
 
                     <a href="{{ route('products.show', $product->slug) }}" class="block relative aspect-square overflow-hidden bg-gray-50 p-6 flex items-center justify-center">
-                        @if($product->image)
-                            <img src="{{ asset('storage/' . $product->image) }}"
-                                 alt="{{ $product->name }}"
-                                 class="w-full h-full object-contain group-hover:scale-110 transition-transform duration-700 ease-in-out">
-                        @else
-                            <div class="flex flex-col items-center justify-center text-brand-gray">
-                                <svg class="w-16 h-16 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-                                </svg>
-                                <span class="text-xs">No Image</span>
-                            </div>
-                        @endif
+                        <img src="{{ $product->image_url }}"
+                             alt="{{ $product->name }}"
+                             class="w-full h-full object-contain group-hover:scale-110 transition-transform duration-700 ease-in-out">
 
                         @if($product->category)
                             <div class="absolute top-4 left-4">
@@ -124,53 +115,33 @@
 
                         <p class="text-xl font-extrabold text-brand-pink-600 mb-2 tabular-nums">
                             @if(($currency ?? 'IDR') === 'IDR')
-                                Rp {{ number_format($product->price, 0, ',', '.') }}
+                                {{ $product->price_from !== $product->price_to ? 'Mulai dari ' : '' }}Rp {{ number_format($product->price_from, 0, ',', '.') }}
                             @else
-                                {{ $currency }} {{ number_format($product->converted_price, 2) }}
+                                {{ $product->price_from !== $product->price_to ? 'Mulai dari ' : '' }}{{ $currency }} {{ number_format($product->converted_price, 2) }}
                             @endif
                         </p>
 
                         <p class="text-xs font-semibold mb-4">
-                            @if((int) $product->stock > 0)
-                                <span class="text-brand-ink">Stok: {{ $product->stock }}</span>
+                            @if($product->total_stock > 0)
+                                <span class="text-brand-ink">Stok: {{ $product->total_stock }}</span>
                             @else
                                 <span class="text-red-600">Stok habis</span>
                             @endif
                         </p>
 
                         <div class="mt-auto pt-4 border-t border-gray-100">
-                            @auth
-                                @if((int) $product->stock > 0)
-                                    <form action="{{ route('cart.add') }}" method="POST" class="flex gap-2">
-                                        @csrf
-                                        <input type="hidden" name="product_id" value="{{ $product->id }}">
-
-                                        <input
-                                            type="number"
-                                            name="qty"
-                                            value="1"
-                                            min="1"
-                                            max="{{ min(99, (int) $product->stock) }}"
-                                            class="w-14 text-center bg-gray-50 border-transparent rounded-xl focus:bg-white focus:border-brand-pink focus:ring-brand-pink font-semibold text-brand-ink"
-                                        >
-
-                                        <button class="flex-1 bg-brand-pink-600 text-white font-semibold py-3 rounded-2xl hover:bg-brand-ink transition-colors flex items-center justify-center gap-2 group/btn">
-                                            <span>Add</span>
-                                            <svg class="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
-                                            </svg>
-                                        </button>
-                                    </form>
-                                @else
-                                    <button type="button" disabled class="w-full bg-gray-200 text-brand-gray font-semibold py-3 rounded-2xl cursor-not-allowed">
-                                        Stok habis
-                                    </button>
-                                @endif
-                            @else
-                                <a href="{{ route('login') }}" class="block w-full text-center py-3 border border-brand-gray-light/50 rounded-2xl text-sm font-semibold text-brand-ink hover:bg-brand-pink-soft hover:border-brand-pink transition-colors">
-                                    Login to Buy
+                            @if($product->total_stock > 0)
+                                <a href="{{ route('products.show', $product->slug) }}" class="w-full bg-brand-pink-600 text-white font-semibold py-3 rounded-2xl hover:bg-brand-ink transition-colors flex items-center justify-center gap-2">
+                                    <span>{{ $product->has_multiple_variants ? 'Pilih Ukuran' : 'Lihat Produk' }}</span>
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
+                                    </svg>
                                 </a>
-                            @endauth
+                            @else
+                                <button type="button" disabled class="w-full bg-gray-200 text-brand-gray font-semibold py-3 rounded-2xl cursor-not-allowed">
+                                    Stok habis
+                                </button>
+                            @endif
                         </div>
                     </div>
                 </div>

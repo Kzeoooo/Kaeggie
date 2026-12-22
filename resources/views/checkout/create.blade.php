@@ -8,7 +8,55 @@
         <p class="text-brand-gray mt-1">Selesaikan pesananmu dan kami akan segera mengirimkannya.</p>
     </div>
 
-    <div class="max-w-6xl mx-auto">
+    <div class="max-w-6xl mx-auto"
+         x-data="{
+            province: @js(old('shipping_province', '')),
+            city: @js(old('shipping_city', '')),
+            subtotal: @js((int) $total),
+            zones: @js($shippingZones->map(fn ($z) => [
+                'slug' => $z->slug,
+                'name' => $z->name,
+                'rate_per_kg' => (int) $z->rate_per_kg,
+                'etd' => $z->etd_min_days . '-' . $z->etd_max_days . ' hari',
+                'provinces' => $z->provinces,
+            ])->values()),
+            itemsMeta: @js(collect($items)->map(fn ($it) => [
+                'qty' => (int) $it['qty'],
+                'weight_g' => (int) ($it['variant']->pack_weight_g ?? 0),
+                'l' => (int) ($it['variant']->pack_length_cm ?? 0),
+                'w' => (int) ($it['variant']->pack_width_cm ?? 0),
+                'h' => (int) ($it['variant']->pack_height_cm ?? 0),
+            ])->values()),
+            divisor: @js((int) $divisor),
+            get chargeableKg() {
+                let actualG = 0;
+                let volKg = 0;
+                for (const it of this.itemsMeta) {
+                    if (it.weight_g <= 0) return null;
+                    actualG += it.weight_g * it.qty;
+                    if (it.l > 0 && it.w > 0 && it.h > 0) {
+                        volKg += ((it.l * it.w * it.h) / this.divisor) * it.qty;
+                    }
+                }
+                return Math.max(1, Math.ceil(Math.max(actualG / 1000, volKg)));
+            },
+            get resolvedZone() {
+                if (!this.province) return null;
+                const cityLower = (this.city || '').toLowerCase();
+                const isJabodetabekCity = ['jakarta', 'bogor', 'depok', 'tangerang', 'bekasi'].some(k => cityLower.includes(k));
+                if (this.province === 'DKI Jakarta' || ((this.province === 'Jawa Barat' || this.province === 'Banten') && isJabodetabekCity)) {
+                    return this.zones.find(z => z.slug === 'jabodetabek') || null;
+                }
+                return this.zones.find(z => Array.isArray(z.provinces) && z.provinces.includes(this.province)) || null;
+            },
+            get shippingCost() {
+                if (!this.resolvedZone || this.chargeableKg === null) return 0;
+                return this.resolvedZone.rate_per_kg * this.chargeableKg;
+            },
+            get grandTotal() {
+                return this.subtotal + this.shippingCost;
+            }
+         }">
         <form method="POST" action="{{ route('checkout.store') }}">
             @csrf
 
@@ -52,6 +100,24 @@
                                            class="pl-10 block w-full border-brand-gray-light/60 rounded-xl focus:ring-brand-pink focus:border-brand-pink py-3 transition-colors bg-gray-50 focus:bg-white" 
                                            value="{{ old('phone') }}" placeholder="08123456789">
                                 </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-semibold text-brand-ink mb-2">Provinsi Tujuan</label>
+                                <select name="shipping_province" x-model="province" required
+                                        class="block w-full border-brand-gray-light/60 rounded-xl focus:ring-brand-pink focus:border-brand-pink py-3 px-4 transition-colors bg-gray-50 focus:bg-white">
+                                    <option value="">-- Pilih Provinsi --</option>
+                                    @foreach($provinces as $prov)
+                                        <option value="{{ $prov }}" {{ old('shipping_province') === $prov ? 'selected' : '' }}>{{ $prov }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-semibold text-brand-ink mb-2">Kota / Kabupaten</label>
+                                <input type="text" name="shipping_city" x-model="city"
+                                       class="block w-full border-brand-gray-light/60 rounded-xl focus:ring-brand-pink focus:border-brand-pink py-3 px-4 transition-colors bg-gray-50 focus:bg-white"
+                                       required value="{{ old('shipping_city') }}" placeholder="Contoh: Kota Bekasi / Jakarta Selatan / Bandung">
                             </div>
 
                             <div>
@@ -146,15 +212,16 @@
                         
                         <div class="space-y-4 max-h-60 overflow-y-auto pr-2 custom-scrollbar mb-6">
                             @foreach($items as $it)
-                            <div class="flex justify-between items-start text-sm">
-                                <div class="flex gap-3">
-                                    <div class="w-6 h-6 bg-brand-pink-soft rounded flex items-center justify-center text-xs font-bold text-brand-ink shrink-0">
-                                        {{ $it['qty'] }}x
+                            <div class="flex justify-between items-start text-sm gap-3">
+                                <div class="flex gap-3 items-center">
+                                    <img src="{{ $it['variant']->image_url }}" alt="{{ $it['product']->name }}" class="w-10 h-10 rounded-lg object-cover border border-brand-gray-light/40 shrink-0">
+                                    <div>
+                                        <div class="text-brand-ink font-medium line-clamp-1">{{ $it['product']->name }}</div>
+                                        <div class="text-xs text-brand-gray">Ukuran {{ $it['variant']->name }} &middot; {{ $it['qty'] }}x</div>
                                     </div>
-                                    <span class="text-brand-gray line-clamp-2">{{ $it['product']->name }}</span>
                                 </div>
                                 <span class="font-medium text-brand-ink whitespace-nowrap tabular-nums">
-                                    Rp {{ number_format($it['product']->price * $it['qty'], 0, ',', '.') }}
+                                    Rp {{ number_format($it['unit_price'] * $it['qty'], 0, ',', '.') }}
                                 </span>
                             </div>
                             @endforeach
@@ -166,12 +233,23 @@
                                 <span class="tabular-nums">Rp {{ number_format($total, 0, ',', '.') }}</span>
                             </div>
                             <div class="flex justify-between text-brand-gray text-sm">
-                                <span>Ongkos Kirim</span>
-                                <span class="text-brand-pink-600 font-medium">Gratis</span>
+                                <span>
+                                    Ongkos Kirim (JNE REG)
+                                    <template x-if="resolvedZone && chargeableKg !== null">
+                                        <span class="block text-[11px] text-brand-gray" x-text="`${resolvedZone.name} · ${chargeableKg} kg · Est. ${resolvedZone.etd}`"></span>
+                                    </template>
+                                </span>
+                                <span class="text-brand-pink-600 font-medium tabular-nums"
+                                      x-text="resolvedZone && chargeableKg !== null ? 'Rp ' + shippingCost.toLocaleString('id-ID') : 'Pilih tujuan'">
+                                    Pilih tujuan
+                                </span>
                             </div>
                             <div class="flex justify-between items-center pt-2 mt-2 border-t border-brand-gray-light/40">
                                 <span class="text-lg font-bold text-brand-ink">Total Bayar</span>
-                                <span class="text-2xl font-extrabold font-display text-brand-ink tabular-nums">Rp {{ number_format($total, 0, ',', '.') }}</span>
+                                <span class="text-2xl font-extrabold font-display text-brand-ink tabular-nums"
+                                      x-text="'Rp ' + grandTotal.toLocaleString('id-ID')">
+                                    Rp {{ number_format($total, 0, ',', '.') }}
+                                </span>
                             </div>
                         </div>
 

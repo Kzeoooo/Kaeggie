@@ -4,7 +4,7 @@ namespace App\Services;
 
 use App\Models\Order;
 use App\Models\Payment;
-use App\Models\Product;
+use App\Models\ProductVariant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -63,6 +63,21 @@ class MidtransService
             throw new InvalidArgumentException('Total pembayaran harus lebih dari 0.');
         }
 
+        $order->loadMissing('items');
+        $itemDetails = [];
+        foreach ($order->items as $item) {
+            $itemName = trim(
+                ($item->product_name ?? 'Produk') .
+                ($item->variant_name ? ' - ' . $item->variant_name : '')
+            );
+            $itemDetails[] = [
+                'id' => (string) ($item->variant_id ?? $item->product_id),
+                'price' => (int) ($item->unit_price ?: $item->price),
+                'quantity' => (int) $item->quantity,
+                'name' => Str::limit($itemName, 50, ''),
+            ];
+        }
+
         $params = [
             'transaction_details' => [
                 'order_id' => $orderId,
@@ -74,6 +89,19 @@ class MidtransService
                 'phone' => $order->phone ?: '081234567890',
             ],
         ];
+
+        if (! empty($itemDetails) && (int) $order->shipping_cost > 0) {
+            $itemDetails[] = [
+                'id' => 'SHIPPING-JNE-REG',
+                'price' => (int) $order->shipping_cost,
+                'quantity' => 1,
+                'name' => trim('Ongkir ' . ($order->shipping_courier ?: 'JNE') . ' ' . ($order->shipping_service ?: 'REG')),
+            ];
+        }
+
+        if (! empty($itemDetails)) {
+            $params['item_details'] = $itemDetails;
+        }
 
         switch ($method) {
             case 'qris':
@@ -256,13 +284,19 @@ class MidtransService
                 'paid_at' => $paidAt,
             ]);
 
-            // Kembalikan stok secara idempoten hanya saat transisi dari pending -> expired / failed
+            // Kembalikan stok secara idempoten ke varian hanya saat transisi dari pending -> expired / failed
             if ($previousStatus === 'pending' && in_array($newStatus, ['expired', 'failed'], true)) {
                 $lockedOrder->loadMissing('items');
                 foreach ($lockedOrder->items as $item) {
-                    $product = Product::whereKey($item->product_id)->lockForUpdate()->first();
-                    if ($product) {
-                        $product->increment('stock', (int) $item->quantity);
+                    $variant = $item->variant_id
+                        ? ProductVariant::whereKey($item->variant_id)->lockForUpdate()->first()
+                        : ProductVariant::where('product_id', $item->product_id)
+                            ->where('name', 'Standar')
+                            ->lockForUpdate()
+                            ->first();
+
+                    if ($variant) {
+                        $variant->increment('stock', (int) $item->quantity);
                     }
                 }
             }

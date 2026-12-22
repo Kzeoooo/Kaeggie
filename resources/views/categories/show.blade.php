@@ -28,16 +28,9 @@
             <div class="flex flex-col h-full overflow-hidden transition-all duration-300 bg-white border group rounded-2xl border-brand-gray-light/40 hover:shadow-lg">
 
                 <a href="{{ route('products.show', $product->slug) }}" class="block relative w-full h-48 overflow-hidden bg-gray-100">
-                    @if($product->image)
-                        <img src="{{ asset('storage/' . $product->image) }}"
-                             alt="{{ $product->name }}"
-                             class="object-cover w-full h-full transition-transform duration-500 transform group-hover:scale-105"
-                             onerror="this.onerror=null;this.src='https://placehold.co/600x400?text=File+Tidak+Ada';">
-                    @else
-                        <div class="flex items-center justify-center w-full h-full text-xs italic text-brand-gray">
-                            No Image Available
-                        </div>
-                    @endif
+                    <img src="{{ $product->image_url }}"
+                         alt="{{ $product->name }}"
+                         class="object-cover w-full h-full transition-transform duration-500 transform group-hover:scale-105">
                 </a>
 
                 <div class="flex flex-col flex-grow p-5">
@@ -54,39 +47,26 @@
                     </h2>
 
                     <p class="mb-2 text-lg font-semibold text-brand-ink tabular-nums">
-                        Rp {{ number_format($product->price, 0, ',', '.') }}
+                        {{ $product->price_from !== $product->price_to ? 'Mulai dari ' : '' }}Rp {{ number_format($product->price_from, 0, ',', '.') }}
                     </p>
                     <p class="mb-4 text-xs font-semibold">
-                        @if((int) $product->stock > 0)
-                            <span class="text-brand-pink-600">Stok: {{ $product->stock }}</span>
+                        @if($product->total_stock > 0)
+                            <span class="text-brand-pink-600">Stok: {{ $product->total_stock }}</span>
                         @else
                             <span class="text-red-600">Stok habis</span>
                         @endif
                     </p>
 
                     <div class="pt-4 mt-auto border-t border-gray-100">
-                        @auth
-                            @if((int) $product->stock > 0)
-                                <form action="{{ route('cart.add') }}" method="POST" class="flex items-center w-full gap-2">
-                                    @csrf
-                                    <input type="hidden" name="product_id" value="{{ $product->id }}">
-                                    <input type="number" name="qty" value="1" min="1" max="{{ min(99, (int) $product->stock) }}"
-                                           class="w-16 p-2 text-center rounded-xl border-brand-gray-light/60 focus:ring-brand-pink focus:border-brand-pink">
-
-                                    <button class="flex-1 px-4 py-2 font-semibold text-white transition-colors rounded-xl bg-brand-pink-600 hover:bg-brand-ink">
-                                        + Add to Cart
-                                    </button>
-                                </form>
-                            @else
-                                <button type="button" disabled class="block w-full px-4 py-2 font-medium text-center rounded-xl bg-gray-200 text-brand-gray cursor-not-allowed">
-                                    Stok habis
-                                </button>
-                            @endif
-                        @else
-                            <a href="{{ route('login') }}" class="block w-full px-4 py-2 font-semibold text-center transition-colors rounded-xl bg-brand-pink-soft text-brand-ink hover:bg-brand-pink-600 hover:text-white">
-                                Login to Buy
+                        @if($product->total_stock > 0)
+                            <a href="{{ route('products.show', $product->slug) }}" class="block w-full px-4 py-2 font-semibold text-center text-white transition-colors rounded-xl bg-brand-pink-600 hover:bg-brand-ink">
+                                {{ $product->has_multiple_variants ? 'Pilih Ukuran' : 'Lihat Produk' }}
                             </a>
-                        @endauth
+                        @else
+                            <button type="button" disabled class="block w-full px-4 py-2 font-medium text-center rounded-xl bg-gray-200 text-brand-gray cursor-not-allowed">
+                                Stok habis
+                            </button>
+                        @endif
                     </div>
                 </div>
             </div>

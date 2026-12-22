@@ -59,7 +59,7 @@ Platform e-commerce perlengkapan bayi dan anak **Kaeggie** (*Magic Pillow*, *Hug
 Atur variabel berikut di `.env` sebelum menjalankan `AdminSeeder`:
 ```env
 ADMIN_EMAIL=admin@kaeggie.com
-ADMIN_PASSWORD=password-aman-anda
+ADMIN_PASSWORD=123456789
 ```
 Jalankan seeder admin:
 ```bash
@@ -99,6 +99,14 @@ MIDTRANS_IS_PRODUCTION=false
 ```bash
 php artisan test
 ```
+
+## Pengisian Produk, Varian & Foto (Admin)
+1. Pastikan symlink storage publik sudah dibuat agar foto produk dan varian dapat diakses browser:
+   ```bash
+   php artisan storage:link
+   ```
+2. Login sebagai admin lalu buka menu **Manage Product** (`/admin/products`) untuk menambah atau mengubah produk beserta foto utama, daftar varian (ukuran, harga, stok, berat paket jadi dalam gram, dan dimensi paket vakum P x L x T dalam cm), serta foto opsional per varian.
+3. **Catatan Persistensi Storage:** Foto yang diunggah disimpan pada disk `public` (`storage/app/public`). Pada VPS dengan disk persisten, file aman tersimpan; namun jika aplikasi di-deploy pada platform dengan filesystem sementara (*ephemeral*), pasang *persistent volume* ke `storage/app/public` atau gunakan penyimpanan objek seperti S3 agar foto tidak hilang saat redeploy.
 
 ## Aset brand
 Untuk menghasilkan ulang varian logo (`dark`/`light`, `@1x`/`@2x`), favicon, ikon PWA, dan `og-image.png` dari logo master di `public/images/brand/`:

@@ -18,7 +18,7 @@
                 <label class="block text-sm font-semibold text-brand-ink mb-2">Category Name</label>
                 <input type="text" name="name" value="{{ old('name') }}" 
                        class="w-full border-brand-gray-light/60 rounded-xl focus:ring-brand-pink focus:border-brand-pink py-3 px-4 bg-gray-50 focus:bg-white transition-colors placeholder-brand-gray"
-                       placeholder="e.g. Summer Collection">
+                       placeholder="e.g. Hugging Pillow">
                 @error('name')<p class="text-red-500 text-sm mt-1">{{ $message }}</p>@enderror
             </div>
 

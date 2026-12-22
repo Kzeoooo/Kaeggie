@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\User;
 use App\Services\MidtransService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,7 +27,7 @@ class CheckoutAndPaymentTest extends TestCase
             'slug' => 'sleep-gear',
         ]);
 
-        return Product::create([
+        $product = Product::create([
             'name' => 'Magic Pillow',
             'slug' => 'magic-pillow',
             'description' => 'Bantal tidur ergonomis bayi & anak',
@@ -34,44 +35,61 @@ class CheckoutAndPaymentTest extends TestCase
             'stock' => $stock,
             'category_id' => $category->id,
         ]);
+
+        ProductVariant::factory()->create([
+            'product_id' => $product->id,
+            'name' => 'M',
+            'price' => 250000,
+            'stock' => $stock,
+        ]);
+
+        return $product->load('variants');
     }
 
     public function test_user_can_add_update_and_remove_cart_items(): void
     {
         $user = User::factory()->create();
         $product = $this->createSampleProduct();
+        $variant = $product->variants->firstOrFail();
 
         $this->actingAs($user)
-            ->post('/cart/add', ['product_id' => $product->id, 'qty' => 2])
+            ->withSession(['cart' => [$product->id => 9]])
+            ->post('/cart/add', ['variant_id' => $variant->id, 'qty' => 2])
             ->assertRedirect();
+
+        $this->assertNull(session('cart'));
 
         $this->actingAs($user)
             ->get('/cart')
             ->assertOk()
-            ->assertSee('Magic Pillow');
+            ->assertSee('Magic Pillow')
+            ->assertSee('M');
 
         $this->actingAs($user)
-            ->post('/cart/update', ['product_id' => $product->id, 'qty' => 3])
+            ->post('/cart/update', ['variant_id' => $variant->id, 'qty' => 3])
             ->assertRedirect();
 
-        $this->assertSame(3, session('cart.' . $product->id));
+        $this->assertSame(3, session('cart_v2.' . $variant->id));
 
         $this->actingAs($user)
-            ->post('/cart/remove', ['product_id' => $product->id])
+            ->post('/cart/remove', ['variant_id' => $variant->id])
             ->assertRedirect();
 
-        $this->assertNull(session('cart.' . $product->id));
+        $this->assertNull(session('cart_v2.' . $variant->id));
     }
 
     public function test_checkout_requires_payment_method(): void
     {
         $user = User::factory()->create();
         $product = $this->createSampleProduct();
+        $variant = $product->variants->firstOrFail();
 
         $response = $this->actingAs($user)
-            ->withSession(['cart' => [$product->id => 1]])
+            ->withSession(['cart_v2' => [$variant->id => 1]])
             ->post('/checkout', [
                 'recipient_name' => 'Bunda Kaeggie',
+                'shipping_province' => 'DKI Jakarta',
+                'shipping_city' => 'Jakarta Selatan',
                 'address' => 'Jl. Melati No. 10, Jakarta',
                 'phone' => '081234567890',
             ]);
@@ -84,11 +102,12 @@ class CheckoutAndPaymentTest extends TestCase
     {
         $user = User::factory()->create();
         $product = $this->createSampleProduct();
+        $variant = $product->variants->firstOrFail();
 
         $this->mock(MidtransService::class, function (MockInterface $mock) {
             $mock->shouldReceive('charge')
                 ->once()
-                ->withArgs(fn (Order $order, string $method) => $method === 'qris' && (int) $order->total === 500000)
+                ->withArgs(fn (Order $order, string $method) => $method === 'qris' && (int) $order->total === 520000)
                 ->andReturn([
                     'payment_reference' => 'KAEGGIE-1-1700000000',
                     'transaction_id' => 'trx-qris-123',
@@ -102,9 +121,11 @@ class CheckoutAndPaymentTest extends TestCase
         });
 
         $response = $this->actingAs($user)
-            ->withSession(['cart' => [$product->id => 2]])
+            ->withSession(['cart_v2' => [$variant->id => 2]])
             ->post('/checkout', [
                 'recipient_name' => 'Bunda Kaeggie',
+                'shipping_province' => 'DKI Jakarta',
+                'shipping_city' => 'Jakarta Selatan',
                 'address' => 'Jl. Melati No. 10, Jakarta',
                 'phone' => '081234567890',
                 'payment_method' => 'qris',
@@ -116,14 +137,24 @@ class CheckoutAndPaymentTest extends TestCase
         $this->assertSame('pending', $order->payment_status);
         $this->assertSame('KAEGGIE-1-1700000000', $order->payment_reference);
         $this->assertSame('https://api.sandbox.midtrans.com/v2/qris/qr-code.png', $order->qris_url);
-        $this->assertEmpty(session('cart', []));
+        $this->assertEmpty(session('cart_v2', []));
+
+        $this->assertDatabaseHas('order_items', [
+            'order_id' => $order->id,
+            'product_id' => $product->id,
+            'variant_id' => $variant->id,
+            'product_name' => 'Magic Pillow',
+            'variant_name' => 'M',
+            'unit_price' => 250000,
+            'quantity' => 2,
+        ]);
 
         $this->assertDatabaseHas('payments', [
             'order_id' => $order->id,
             'order_code' => $order->number,
             'midtrans_order_id' => 'KAEGGIE-1-1700000000',
             'payment_method' => 'qris',
-            'gross_amount' => 500000,
+            'gross_amount' => 520000,
             'status' => 'pending',
         ]);
         $this->assertCount(1, $order->payments);
@@ -142,6 +173,7 @@ class CheckoutAndPaymentTest extends TestCase
     {
         $user = User::factory()->create();
         $product = $this->createSampleProduct();
+        $variant = $product->variants->firstOrFail();
 
         $this->mock(MidtransService::class, function (MockInterface $mock) {
             $mock->shouldReceive('charge')
@@ -172,9 +204,11 @@ class CheckoutAndPaymentTest extends TestCase
         });
 
         $this->actingAs($user)
-            ->withSession(['cart' => [$product->id => 1]])
+            ->withSession(['cart_v2' => [$variant->id => 1]])
             ->post('/checkout', [
                 'recipient_name' => 'Ibu Sari',
+                'shipping_province' => 'Jawa Barat',
+                'shipping_city' => 'Bandung',
                 'address' => 'Bandung',
                 'payment_method' => 'bca_va',
             ])
@@ -187,9 +221,11 @@ class CheckoutAndPaymentTest extends TestCase
             ->assertSee('12345678901234');
 
         $this->actingAs($user)
-            ->withSession(['cart' => [$product->id => 1]])
+            ->withSession(['cart_v2' => [$variant->id => 1]])
             ->post('/checkout', [
                 'recipient_name' => 'Ibu Sari',
+                'shipping_province' => 'Jawa Barat',
+                'shipping_city' => 'Bandung',
                 'address' => 'Bandung',
                 'payment_method' => 'mandiri_bill',
             ])
@@ -207,6 +243,7 @@ class CheckoutAndPaymentTest extends TestCase
     {
         $user = User::factory()->create();
         $product = $this->createSampleProduct(5);
+        $variant = $product->variants->firstOrFail();
         $secretError = 'SECRET_INTERNAL_KEY_12345_SQL_DETAIL';
 
         $this->mock(MidtransService::class, function (MockInterface $mock) use ($secretError) {
@@ -217,9 +254,11 @@ class CheckoutAndPaymentTest extends TestCase
 
         $response = $this->actingAs($user)
             ->from('/checkout')
-            ->withSession(['cart' => [$product->id => 2]])
+            ->withSession(['cart_v2' => [$variant->id => 2]])
             ->post('/checkout', [
                 'recipient_name' => 'Ibu Rina',
+                'shipping_province' => 'Jawa Timur',
+                'shipping_city' => 'Surabaya',
                 'address' => 'Surabaya',
                 'payment_method' => 'bni_va',
             ]);
@@ -236,8 +275,8 @@ class CheckoutAndPaymentTest extends TestCase
         $this->assertNotNull($order);
         $this->assertSame('failed', $order->payment_status);
         $this->assertDatabaseCount('payments', 0);
-        $this->assertSame(5, $product->fresh()->stock);
-        $this->assertSame(2, session('cart.' . $product->id));
+        $this->assertSame(5, $variant->fresh()->stock);
+        $this->assertSame(2, session('cart_v2.' . $variant->id));
     }
 
     public function test_midtrans_webhook_validates_signature_and_updates_payment_status_idempotently(): void
@@ -401,20 +440,23 @@ class CheckoutAndPaymentTest extends TestCase
     {
         $user = User::factory()->create();
         $product = $this->createSampleProduct(2);
+        $variant = $product->variants->firstOrFail();
 
         $this->actingAs($user)
             ->from('/products')
-            ->post('/cart/add', ['product_id' => $product->id, 'qty' => 5])
+            ->post('/cart/add', ['variant_id' => $variant->id, 'qty' => 5])
             ->assertRedirect('/products')
             ->assertSessionHasErrors();
 
-        $this->assertNull(session('cart.' . $product->id));
+        $this->assertNull(session('cart_v2.' . $variant->id));
 
         $response = $this->actingAs($user)
             ->from('/checkout')
-            ->withSession(['cart' => [$product->id => 5]])
+            ->withSession(['cart_v2' => [$variant->id => 5]])
             ->post('/checkout', [
                 'recipient_name' => 'Ibu Sari',
+                'shipping_province' => 'DKI Jakarta',
+                'shipping_city' => 'Jakarta Pusat',
                 'address' => 'Jakarta',
                 'payment_method' => 'qris',
             ]);
@@ -422,7 +464,7 @@ class CheckoutAndPaymentTest extends TestCase
         $response->assertRedirect('/checkout');
         $response->assertSessionHasErrors();
         $this->assertDatabaseCount('orders', 0);
-        $this->assertSame(2, $product->fresh()->stock);
+        $this->assertSame(2, $variant->fresh()->stock);
     }
 
     public function test_checkout_decrements_stock_and_expired_webhook_restores_stock_idempotently(): void
@@ -431,6 +473,7 @@ class CheckoutAndPaymentTest extends TestCase
 
         $user = User::factory()->create();
         $product = $this->createSampleProduct(10);
+        $variant = $product->variants->firstOrFail();
 
         $this->mock(MidtransService::class, function (MockInterface $mock) {
             $mock->shouldReceive('charge')
@@ -450,44 +493,46 @@ class CheckoutAndPaymentTest extends TestCase
         })->makePartial();
 
         $this->actingAs($user)
-            ->withSession(['cart' => [$product->id => 3]])
+            ->withSession(['cart_v2' => [$variant->id => 3]])
             ->post('/checkout', [
                 'recipient_name' => 'Ibu Sari',
+                'shipping_province' => 'DKI Jakarta',
+                'shipping_city' => 'Jakarta Selatan',
                 'address' => 'Jakarta',
                 'payment_method' => 'qris',
             ])
             ->assertRedirect();
 
-        $this->assertSame(7, $product->fresh()->stock);
+        $this->assertSame(7, $variant->fresh()->stock);
 
         $order = Order::where('payment_reference', 'KAEGGIE-STOCK-1')->firstOrFail();
         $signature = hash(
             'sha512',
-            $order->payment_reference . '202' . '750000.00' . 'SB-Mid-server-test-key'
+            $order->payment_reference . '202' . '780000.00' . 'SB-Mid-server-test-key'
         );
 
         // First expire webhook restores 3 units -> stock = 10
         $this->postJson('/api/payments/midtrans/webhook', [
             'order_id' => $order->payment_reference,
             'status_code' => '202',
-            'gross_amount' => '750000.00',
+            'gross_amount' => '780000.00',
             'transaction_status' => 'expire',
             'signature_key' => $signature,
         ])->assertOk();
 
         $this->assertSame('expired', $order->fresh()->payment_status);
-        $this->assertSame(10, $product->fresh()->stock);
+        $this->assertSame(10, $variant->fresh()->stock);
 
         // Duplicate expire webhook must NOT restore stock twice
         $this->postJson('/api/payments/midtrans/webhook', [
             'order_id' => $order->payment_reference,
             'status_code' => '202',
-            'gross_amount' => '750000.00',
+            'gross_amount' => '780000.00',
             'transaction_status' => 'expire',
             'signature_key' => $signature,
         ])->assertOk();
 
-        $this->assertSame(10, $product->fresh()->stock);
+        $this->assertSame(10, $variant->fresh()->stock);
     }
 
     public function test_payment_status_endpoint_is_rate_limited_to_30_requests_per_minute(): void
@@ -1099,6 +1144,12 @@ class CheckoutAndPaymentTest extends TestCase
             'stock' => 5,
             'category_id' => $category->id,
         ]);
+        $variantA = ProductVariant::factory()->create([
+            'product_id' => $productA->id,
+            'name' => 'S',
+            'price' => 100000,
+            'stock' => 5,
+        ]);
         $productB = Product::create([
             'name' => 'Product B',
             'slug' => 'product-b',
@@ -1106,6 +1157,12 @@ class CheckoutAndPaymentTest extends TestCase
             'price' => 200000,
             'stock' => 5,
             'category_id' => $category->id,
+        ]);
+        $variantB = ProductVariant::factory()->create([
+            'product_id' => $productB->id,
+            'name' => 'L',
+            'price' => 200000,
+            'stock' => 5,
         ]);
 
         $this->mock(MidtransService::class, function (MockInterface $mock) {
@@ -1126,21 +1183,25 @@ class CheckoutAndPaymentTest extends TestCase
 
         $response = $this->actingAs($user)
             ->withSession([
-                'cart' => [
-                    $productB->id => 1,
-                    $productA->id => 2,
+                'cart_v2' => [
+                    $variantB->id => 1,
+                    $variantA->id => 2,
                 ],
             ])
             ->post('/checkout', [
                 'recipient_name' => 'Ibu Rina',
+                'shipping_province' => 'DKI Jakarta',
+                'shipping_city' => 'Jakarta Barat',
                 'address' => 'Jakarta',
                 'payment_method' => 'qris',
             ]);
 
         $order = Order::where('payment_reference', 'KAEGGIE-REV-1')->firstOrFail();
         $response->assertRedirect(route('orders.show', ['order' => $order->id]));
-        $this->assertSame(400000, (int) $order->total);
-        $this->assertSame(3, $productA->fresh()->stock);
-        $this->assertSame(4, $productB->fresh()->stock);
+        $this->assertSame(400000, (int) $order->subtotal);
+        $this->assertSame(30000, (int) $order->shipping_cost);
+        $this->assertSame(430000, (int) $order->total);
+        $this->assertSame(3, $variantA->fresh()->stock);
+        $this->assertSame(4, $variantB->fresh()->stock);
     }
 }
