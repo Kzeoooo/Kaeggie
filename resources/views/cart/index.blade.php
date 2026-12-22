@@ -47,7 +47,7 @@
                                     {{-- Thumbnail + Nama Produk + Ukuran --}}
                                     <td class="px-6 py-4">
                                         <div class="flex items-center gap-3">
-                                            <img src="{{ $it['variant']->image_url }}" alt="{{ $it['product']->name }}" class="w-14 h-14 rounded-xl object-cover border border-brand-gray-light/40 shrink-0">
+                                            <img src="{{ $it['variant']->image_url }}" alt="{{ $it['product']->name }}" onerror="this.onerror=null;this.src='{{ asset('images/brand/logo-stacked-dark.png') }}';" class="w-14 h-14 rounded-xl object-cover border border-brand-gray-light/40 shrink-0">
                                             <div>
                                                 <div class="font-semibold text-brand-ink">{{ $it['product']->name }}</div>
                                                 <div class="text-xs text-brand-gray">Ukuran: <span class="font-semibold text-brand-pink-600">{{ $it['variant']->name }}</span></div>

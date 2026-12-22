@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -129,13 +130,36 @@ class ProductVariantSchemaTest extends TestCase
         ]);
         $this->assertStringContainsString('images/brand/logo-stacked-dark.png', $vNoImg->image_url);
 
-        // Missing file on disk falls back safely instead of returning 404 URL
-        $productMissingFile = Product::factory()->create(['image' => 'products/missing-file.jpg']);
-        $this->assertStringContainsString('images/brand/logo-stacked-dark.png', $productMissingFile->image_url);
-
         // Path with accidental storage/ prefix does not duplicate /storage/storage/
         $productWithPrefix = Product::factory()->create(['image' => 'storage/products/main.jpg']);
-        $this->assertStringContainsString('/storage/products/main.jpg', $productWithPrefix->image_url);
+        $this->assertStringStartsWith('/storage/products/main.jpg', $productWithPrefix->image_url);
         $this->assertStringNotContainsString('/storage/storage/', $productWithPrefix->image_url);
+    }
+
+    public function test_public_image_url_is_relative_without_app_url_and_loads_in_admin_edit_preview(): void
+    {
+        Config::set('app.url', 'http://localhost');
+        Storage::fake('public');
+        Storage::disk('public')->put('products/pillow-rel.jpg', 'fake-image');
+        Storage::disk('public')->put('product-variants/pillow-s.jpg', 'fake-image');
+
+        $admin = User::factory()->admin()->create();
+        $product = Product::factory()->create(['image' => 'products/pillow-rel.jpg']);
+        $variant = ProductVariant::factory()->create([
+            'product_id' => $product->id,
+            'name' => 'S',
+            'image_path' => 'product-variants/pillow-s.jpg',
+        ]);
+
+        $this->assertSame('/storage/products/pillow-rel.jpg', $product->image_url);
+        $this->assertStringNotContainsString('localhost', $product->image_url);
+        $this->assertSame('/storage/product-variants/pillow-s.jpg', $variant->image_url);
+        $this->assertStringNotContainsString('localhost', $variant->image_url);
+
+        $this->actingAs($admin)
+            ->get('/admin/products/' . $product->id . '/edit')
+            ->assertOk()
+            ->assertSee('pillow-rel.jpg', false)
+            ->assertSee('pillow-s.jpg', false);
     }
 }

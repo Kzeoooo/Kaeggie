@@ -116,7 +116,7 @@ class Product extends Model
             $normalized = substr($normalized, strlen('public/'));
         }
 
-        if ($normalized === '' || ! Storage::disk('public')->exists($normalized)) {
+        if ($normalized === '') {
             return $fallback;
         }
 

@@ -85,7 +85,7 @@ npm ci && npm run build
 ---
 
 ## 7. Penyimpanan File & Gambar Produk
-- Buat symlink storage dan atur izin tulis pada `storage/` serta `bootstrap/cache/`:
+- Buat symlink storage (`public/storage` → `storage/app/public`) dan atur izin tulis pada `storage/` serta `bootstrap/cache/` (tautan ini **wajib dibuat ulang di setiap server/komputer**):
   ```bash
   php artisan storage:link
   ```

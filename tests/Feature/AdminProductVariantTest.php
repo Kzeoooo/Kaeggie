@@ -199,4 +199,72 @@ class AdminProductVariantTest extends TestCase
         $this->assertFalse($usedVariant->is_active);
         $this->assertSame(0, $usedVariant->stock);
     }
+
+    public function test_upload_supports_images_up_to_5mb_resizes_above_1600px_and_rejects_above_5mb(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->admin()->create();
+        $category = Category::factory()->create();
+
+        // Wide image (> 1600px) & under 5 MB accepted, resized to <= 1600px
+        $mainWide = UploadedFile::fake()->image('main-wide.png', 2400, 1200)->size(2048);
+        $variantValid = UploadedFile::fake()->image('variant-valid.jpg', 1800, 1800)->size(2048);
+
+        $this->actingAs($admin)
+            ->post('/admin/products', [
+                'name' => 'Pillow Compressed',
+                'category_id' => $category->id,
+                'image' => $mainWide,
+                'variants' => [
+                    [
+                        'name' => 'S',
+                        'price' => 150000,
+                        'stock' => 5,
+                        'pack_weight_g' => 350,
+                        'is_active' => 1,
+                        'image' => $variantValid,
+                    ],
+                ],
+            ])
+            ->assertRedirect('/admin/products');
+
+        $product = Product::where('name', 'Pillow Compressed')->firstOrFail();
+        $variant = $product->variants()->firstOrFail();
+        $this->assertNotNull($product->image);
+        $this->assertNotNull($variant->image_path);
+        Storage::disk('public')->assertExists($product->image);
+        Storage::disk('public')->assertExists($variant->image_path);
+
+        if (extension_loaded('gd') && function_exists('getimagesizefromstring')) {
+            $storedMain = Storage::disk('public')->get($product->image);
+            $info = getimagesizefromstring($storedMain);
+            $this->assertNotFalse($info);
+            $this->assertLessThanOrEqual(1600, $info[0]);
+            $this->assertSame(800, $info[1]);
+        }
+
+        // > 5 MB rejected with Indonesian message for both main and variant
+        $tooLargeMain = UploadedFile::fake()->image('too-large.jpg', 600, 600)->size(6000);
+        $tooLargeVariant = UploadedFile::fake()->image('too-large-var.jpg', 600, 600)->size(6000);
+        $response = $this->actingAs($admin)
+            ->post('/admin/products', [
+                'name' => 'Pillow 6MB',
+                'category_id' => $category->id,
+                'image' => $tooLargeMain,
+                'variants' => [
+                    [
+                        'name' => 'S',
+                        'price' => 150000,
+                        'stock' => 5,
+                        'pack_weight_g' => 350,
+                        'is_active' => 1,
+                        'image' => $tooLargeVariant,
+                    ],
+                ],
+            ]);
+
+        $response->assertSessionHasErrors(['image', 'variants.0.image']);
+        $this->assertSame('Ukuran foto maksimal 5 MB.', session('errors')->first('image'));
+        $this->assertSame('Ukuran foto maksimal 5 MB.', session('errors')->first('variants.0.image'));
+    }
 }

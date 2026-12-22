@@ -95,6 +95,7 @@
                     <a href="{{ route('products.show', $product->slug) }}" class="block relative aspect-square overflow-hidden bg-gray-50 p-6 flex items-center justify-center">
                         <img src="{{ $product->image_url }}"
                              alt="{{ $product->name }}"
+                             onerror="this.onerror=null;this.src='{{ asset('images/brand/logo-stacked-dark.png') }}';"
                              class="w-full h-full object-contain group-hover:scale-110 transition-transform duration-700 ease-in-out">
 
                         @if($product->category)

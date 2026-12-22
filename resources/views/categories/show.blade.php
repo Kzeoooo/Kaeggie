@@ -30,6 +30,7 @@
                 <a href="{{ route('products.show', $product->slug) }}" class="block relative w-full h-48 overflow-hidden bg-gray-100">
                     <img src="{{ $product->image_url }}"
                          alt="{{ $product->name }}"
+                         onerror="this.onerror=null;this.src='{{ asset('images/brand/logo-stacked-dark.png') }}';"
                          class="object-cover w-full h-full transition-transform duration-500 transform group-hover:scale-105">
                 </a>
 

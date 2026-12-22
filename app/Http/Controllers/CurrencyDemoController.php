@@ -18,7 +18,7 @@ class CurrencyDemoController extends Controller
             $currency = 'IDR';
         }
 
-        $products = Product::all();
+        $products = Product::with('variants')->get();
 
         $rate = 1;
         $apiStatus = 'success';
@@ -51,7 +51,7 @@ class CurrencyDemoController extends Controller
         }
 
         foreach ($products as $product) {
-            $product->converted_price = $product->price * $rate;
+            $product->converted_price = $product->price_from * $rate;
         }
 
         return view('currency-demo', compact(

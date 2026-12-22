@@ -153,12 +153,12 @@
                     @endif
 
                     <p class="small">
-                        Harga asli: Rp{{ number_format($product->price, 0, ',', '.') }}
+                        Harga asli: Rp{{ number_format($product->price_from, 0, ',', '.') }}
                     </p>
 
                     <div class="price">
                         @if($currency === 'IDR')
-                            Rp{{ number_format($product->price, 0, ',', '.') }}
+                            Rp{{ number_format($product->price_from, 0, ',', '.') }}
                         @else
                             {{ $currency }} {{ number_format($product->converted_price, 2) }}
                         @endif

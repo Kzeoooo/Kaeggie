@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Validator;
 
 class ProductRequest extends FormRequest
@@ -17,7 +18,7 @@ class ProductRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'remove_image' => ['nullable', 'boolean'],
             'category_id' => ['nullable', 'exists:categories,id'],
 
@@ -36,8 +37,20 @@ class ProductRequest extends FormRequest
             'variants.*.age_recommendation' => ['nullable', 'string', 'max:100'],
             'variants.*.sort_order' => ['nullable', 'integer'],
             'variants.*.is_active' => ['nullable', 'boolean'],
-            'variants.*.image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'variants.*.image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'variants.*.remove_image' => ['nullable', 'boolean'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'image.max' => 'Ukuran foto maksimal 5 MB.',
+            'image.image' => 'Format harus JPG, PNG, atau WebP.',
+            'image.mimes' => 'Format harus JPG, PNG, atau WebP.',
+            'variants.*.image.max' => 'Ukuran foto maksimal 5 MB.',
+            'variants.*.image.image' => 'Format harus JPG, PNG, atau WebP.',
+            'variants.*.image.mimes' => 'Format harus JPG, PNG, atau WebP.',
         ];
     }
 
@@ -45,6 +58,14 @@ class ProductRequest extends FormRequest
     {
         return [
             function (Validator $validator) {
+                $mainFile = $this->file('image');
+                if ($mainFile && ! $mainFile->isValid()) {
+                    Log::warning('Product main image upload failed', [
+                        'error_code' => $mainFile->getError(),
+                        'error_message' => $mainFile->getErrorMessage(),
+                    ]);
+                }
+
                 $variants = $this->input('variants', []);
                 if (! is_array($variants)) {
                     return;
@@ -52,6 +73,14 @@ class ProductRequest extends FormRequest
 
                 $seenNames = [];
                 foreach ($variants as $index => $variant) {
+                    $variantFile = $this->file("variants.{$index}.image");
+                    if ($variantFile && ! $variantFile->isValid()) {
+                        Log::warning('Product variant image upload failed', [
+                            'variant_index' => $index,
+                            'error_code' => $variantFile->getError(),
+                            'error_message' => $variantFile->getErrorMessage(),
+                        ]);
+                    }
                     $rawName = trim((string) ($variant['name'] ?? ''));
                     $normalized = mb_strtolower($rawName);
                     if ($normalized !== '') {

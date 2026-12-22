@@ -80,7 +80,7 @@
                         <td class="px-6 py-4">
                             <div class="flex items-center gap-4">
                                 <div class="w-16 h-16 rounded-xl overflow-hidden bg-gray-100 border border-gray-200 shrink-0 group-hover:border-brand-pink transition-colors">
-                                    <img src="{{ $product->image_url }}" alt="{{ $product->name }}" class="w-full h-full object-cover">
+                                    <img src="{{ $product->image_url }}" alt="{{ $product->name }}" onerror="this.onerror=null;this.src='{{ asset('images/brand/logo-stacked-dark.png') }}';" class="w-full h-full object-cover">
                                 </div>
                                 <div>
                                     <div class="font-bold text-brand-ink text-lg">{{ $product->name }}</div>

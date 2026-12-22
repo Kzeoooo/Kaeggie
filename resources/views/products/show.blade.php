@@ -54,6 +54,7 @@
                     <div class="aspect-square bg-white rounded-3xl border border-brand-gray-light/40 shadow-xl overflow-hidden relative z-10 flex items-center justify-center p-8">
                         <img :src="activeImageUrl"
                              alt="{{ $product->name }}"
+                             x-on:error="$event.target.src = '{{ asset('images/brand/logo-stacked-dark.png') }}'"
                              class="w-full h-full object-contain hover:scale-110 transition-transform duration-700 ease-out cursor-zoom-in">
                     </div>
 

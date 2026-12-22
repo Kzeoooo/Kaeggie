@@ -8,7 +8,9 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -46,7 +48,7 @@ class ProductController extends Controller
         DB::transaction(function () use ($request, $validated) {
             $imagePath = null;
             if ($request->hasFile('image')) {
-                $imagePath = $request->file('image')->store('products', 'public');
+                $imagePath = $this->storeCompressedImage($request->file('image'), 'products');
             }
 
             $variantsData = $validated['variants'];
@@ -91,7 +93,7 @@ class ProductController extends Controller
                 if ($imagePath) {
                     Storage::disk('public')->delete($imagePath);
                 }
-                $imagePath = $request->file('image')->store('products', 'public');
+                $imagePath = $this->storeCompressedImage($request->file('image'), 'products');
             }
 
             $variantsData = $validated['variants'];
@@ -162,7 +164,7 @@ class ProductController extends Controller
                 if ($imagePath) {
                     Storage::disk('public')->delete($imagePath);
                 }
-                $imagePath = $request->file("variants.{$index}.image")->store('product-variants', 'public');
+                $imagePath = $this->storeCompressedImage($request->file("variants.{$index}.image"), 'product-variants');
             }
 
             $payload = [
@@ -211,5 +213,85 @@ class ProductController extends Controller
         }
 
         return $notices;
+    }
+
+    /**
+     * Resize (max width 1600px) and compress uploaded image using PHP GD.
+     */
+    private function storeCompressedImage(UploadedFile $file, string $directory): string
+    {
+        if (! extension_loaded('gd') || ! function_exists('imagecreatefromstring')) {
+            Log::warning('Ekstensi GD tidak tersedia; foto disimpan tanpa kompresi.');
+
+            return $file->store($directory, 'public');
+        }
+
+        $raw = @file_get_contents($file->getRealPath());
+        if ($raw === false) {
+            Log::warning('Gagal membaca file unggahan untuk kompresi; menyimpan apa adanya.');
+
+            return $file->store($directory, 'public');
+        }
+
+        $src = @imagecreatefromstring($raw);
+        if (! $src) {
+            Log::warning('GD gagal mem-parsing gambar; menyimpan apa adanya.');
+
+            return $file->store($directory, 'public');
+        }
+
+        try {
+            $width = imagesx($src);
+            $height = imagesy($src);
+            $target = $src;
+
+            if ($width > 1600) {
+                $newWidth = 1600;
+                $newHeight = max(1, (int) round(($height / $width) * $newWidth));
+                $resized = imagecreatetruecolor($newWidth, $newHeight);
+
+                imagealphablending($resized, false);
+                imagesavealpha($resized, true);
+                $transparent = imagecolorallocatealpha($resized, 0, 0, 0, 127);
+                imagefilledrectangle($resized, 0, 0, $newWidth, $newHeight, $transparent);
+
+                imagecopyresampled($resized, $src, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
+                $target = $resized;
+            } else {
+                imagealphablending($target, false);
+                imagesavealpha($target, true);
+            }
+
+            $mime = strtolower((string) $file->getMimeType());
+            $useWebp = function_exists('imagewebp');
+            $ext = $useWebp ? 'webp' : ($mime === 'image/png' ? 'png' : 'jpg');
+
+            ob_start();
+            if ($useWebp) {
+                imagewebp($target, null, 82);
+            } elseif ($mime === 'image/png') {
+                imagepng($target, null, 6);
+            } else {
+                imagejpeg($target, null, 82);
+            }
+            $encoded = ob_get_clean();
+
+            if ($target !== $src) {
+                imagedestroy($target);
+            }
+
+            if ($encoded === false || $encoded === '') {
+                Log::warning('Gagal mengenkode gambar terkompresi; menyimpan apa adanya.');
+
+                return $file->store($directory, 'public');
+            }
+
+            $path = trim($directory, '/') . '/' . Str::random(40) . '.' . $ext;
+            Storage::disk('public')->put($path, $encoded);
+
+            return $path;
+        } finally {
+            imagedestroy($src);
+        }
     }
 }

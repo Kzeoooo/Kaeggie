@@ -101,7 +101,7 @@ php artisan test
 ```
 
 ## Pengisian Produk, Varian & Foto (Admin)
-1. Pastikan symlink storage publik sudah dibuat agar foto produk dan varian dapat diakses browser:
+1. Pastikan symlink storage publik sudah dibuat agar foto produk dan varian dapat diakses browser (tautan ini **wajib dibuat ulang di setiap server/komputer** setelah clone atau deploy):
    ```bash
    php artisan storage:link
    ```
