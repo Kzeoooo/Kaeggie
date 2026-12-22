@@ -5,10 +5,10 @@
     
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
         <div>
-            <h1 class="text-3xl font-black text-theme-dark">Categories</h1>
-            <p class="text-gray-500 text-sm mt-1">Organize your products with smart categorization.</p>
+            <h1 class="text-3xl font-extrabold font-display text-brand-ink">Categories</h1>
+            <p class="text-brand-gray text-sm mt-1">Organize your products with smart categorization.</p>
         </div>
-        <a href="{{ route('admin.categories.create') }}" class="inline-flex items-center gap-2 bg-theme-dark text-white px-6 py-3 rounded-xl font-bold hover:bg-theme-main transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+        <a href="{{ route('admin.categories.create') }}" class="inline-flex items-center gap-2 bg-brand-pink-600 text-white px-6 py-3 rounded-2xl font-semibold hover:bg-brand-ink transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-1">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
             Add New Category
         </a>
@@ -21,11 +21,11 @@
         </div>
     @endif
 
-    <div class="bg-white border border-theme-soft rounded-2xl shadow-sm overflow-hidden">
+    <div class="bg-white border border-brand-gray-light/40 rounded-2xl shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="bg-theme-bg/50 border-b border-theme-soft text-theme-dark uppercase text-xs tracking-wider">
+                    <tr class="bg-gray-50 border-b border-brand-gray-light/40 text-brand-ink uppercase text-xs tracking-wider">
                         <th class="px-6 py-4 font-bold w-20">ID</th>
                         <th class="px-6 py-4 font-bold">Category Name</th>
                         <th class="px-6 py-4 font-bold">Slug (URL)</th>
@@ -35,14 +35,14 @@
                 <tbody class="divide-y divide-gray-100">
                     @forelse($categories as $category)
                     <tr class="hover:bg-gray-50 transition-colors group">
-                        <td class="px-6 py-4 text-gray-500 font-mono text-sm">#{{ $category->id }}</td>
+                        <td class="px-6 py-4 text-brand-gray font-mono text-sm">#{{ $category->id }}</td>
                         
                         <td class="px-6 py-4">
-                            <span class="font-bold text-theme-dark text-lg">{{ $category->name }}</span>
+                            <span class="font-bold text-brand-ink text-lg">{{ $category->name }}</span>
                         </td>
 
                         <td class="px-6 py-4">
-                            <span class="px-3 py-1 bg-gray-100 text-gray-500 rounded-lg text-sm font-mono border border-gray-200">
+                            <span class="px-3 py-1 bg-gray-100 text-brand-gray rounded-lg text-sm font-mono border border-gray-200">
                                 /{{ $category->slug ?? Str::slug($category->name) }}
                             </span>
                         </td>

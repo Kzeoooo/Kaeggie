@@ -5,10 +5,10 @@
     
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
         <div>
-            <h1 class="text-3xl font-black text-theme-dark">Product Catalog</h1>
-            <p class="text-gray-500 text-sm mt-1">Manage all your store items here.</p>
+            <h1 class="text-3xl font-extrabold font-display text-brand-ink">Product Catalog</h1>
+            <p class="text-brand-gray text-sm mt-1">Manage all your store items here.</p>
         </div>
-        <a href="{{ route('admin.products.create') }}" class="inline-flex items-center gap-2 bg-theme-dark text-white px-6 py-3 rounded-xl font-bold hover:bg-theme-main transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+        <a href="{{ route('admin.products.create') }}" class="inline-flex items-center gap-2 bg-brand-pink-600 text-white px-6 py-3 rounded-2xl font-semibold hover:bg-brand-ink transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-1">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
             Add New Product
         </a>
@@ -21,19 +21,19 @@
         </div>
     @endif
 
-    <div class="bg-white p-4 rounded-2xl border border-theme-soft shadow-sm mb-6">
+    <div class="bg-white p-4 rounded-2xl border border-brand-gray-light/40 shadow-sm mb-6">
         <form method="GET" class="flex flex-col md:flex-row gap-4">
             
             <div class="flex-1 relative">
                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    <svg class="w-5 h-5 text-brand-gray" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                 </div>
                 <input type="text" name="q" value="{{ request('q') }}" placeholder="Search product name..." 
-                       class="pl-10 w-full border-theme-soft rounded-xl focus:ring-theme-main focus:border-theme-main py-2.5 bg-gray-50 focus:bg-white transition-colors">
+                       class="pl-10 w-full border-brand-gray-light/60 rounded-xl focus:ring-brand-pink focus:border-brand-pink py-2.5 bg-gray-50 focus:bg-white transition-colors">
             </div>
 
             <div class="w-full md:w-64">
-                <select name="category_id" class="w-full border-theme-soft rounded-xl focus:ring-theme-main focus:border-theme-main py-2.5 bg-gray-50 focus:bg-white transition-colors cursor-pointer">
+                <select name="category_id" class="w-full border-brand-gray-light/60 rounded-xl focus:ring-brand-pink focus:border-brand-pink py-2.5 bg-gray-50 focus:bg-white transition-colors cursor-pointer">
                     <option value="">-- All Categories --</option>
                     @foreach($categories ?? [] as $cat)
                         <option value="{{ $cat->id }}" {{ (string)$cat->id === (string) request('category_id') ? 'selected' : '' }}>
@@ -44,11 +44,11 @@
             </div>
 
             <div class="flex gap-2">
-                <button class="px-6 py-2.5 bg-theme-main text-white font-bold rounded-xl hover:bg-theme-dark transition-colors shadow-sm">
+                <button class="px-6 py-2.5 bg-brand-pink-600 text-white font-semibold rounded-2xl hover:bg-brand-ink transition-colors shadow-sm">
                     Filter
                 </button>
                 @if(request('q') || request('category_id'))
-                    <a href="{{ route('admin.products.index') }}" class="px-4 py-2.5 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-gray-200 transition-colors flex items-center justify-center">
+                    <a href="{{ route('admin.products.index') }}" class="px-4 py-2.5 bg-gray-100 text-brand-ink font-semibold rounded-2xl hover:bg-gray-200 transition-colors flex items-center justify-center">
                         Clear
                     </a>
                 @endif
@@ -56,11 +56,11 @@
         </form>
     </div>
 
-    <div class="bg-white border border-theme-soft rounded-2xl shadow-sm overflow-hidden">
+    <div class="bg-white border border-brand-gray-light/40 rounded-2xl shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="bg-theme-bg/50 border-b border-theme-soft text-theme-dark uppercase text-xs tracking-wider">
+                    <tr class="bg-gray-50 border-b border-brand-gray-light/40 text-brand-ink uppercase text-xs tracking-wider">
                         <th class="px-6 py-4 font-bold">Product Info</th>
                         <th class="px-6 py-4 font-bold">Category</th>
                         <th class="px-6 py-4 font-bold text-right">Price</th>
@@ -72,34 +72,34 @@
                     <tr class="hover:bg-gray-50 transition-colors group">
                         <td class="px-6 py-4">
                             <div class="flex items-center gap-4">
-                                <div class="w-16 h-16 rounded-xl overflow-hidden bg-gray-100 border border-gray-200 shrink-0 group-hover:border-theme-main transition-colors">
+                                <div class="w-16 h-16 rounded-xl overflow-hidden bg-gray-100 border border-gray-200 shrink-0 group-hover:border-brand-pink transition-colors">
                                     @if($product->image)
                                         <img src="{{ asset('storage/'.$product->image) }}" class="w-full h-full object-cover">
                                     @else
-                                        <div class="w-full h-full flex items-center justify-center text-gray-400">
+                                        <div class="w-full h-full flex items-center justify-center text-brand-gray">
                                             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
                                         </div>
                                     @endif
                                 </div>
                                 <div>
-                                    <div class="font-bold text-theme-dark text-lg">{{ $product->name }}</div>
-                                    <div class="text-xs text-gray-500">ID: #{{ $product->id }}</div>
+                                    <div class="font-bold text-brand-ink text-lg">{{ $product->name }}</div>
+                                    <div class="text-xs text-brand-gray">ID: #{{ $product->id }}</div>
                                 </div>
                             </div>
                         </td>
 
                         <td class="px-6 py-4">
                             @if($product->category)
-                                <span class="px-3 py-1 bg-theme-bg text-theme-dark text-xs font-bold rounded-full border border-theme-soft">
+                                <span class="px-3 py-1 bg-brand-cyan-soft text-brand-ink text-xs font-semibold rounded-full border border-brand-cyan/30">
                                     {{ $product->category->name }}
                                 </span>
                             @else
-                                <span class="text-gray-400 text-sm italic">Uncategorized</span>
+                                <span class="text-brand-gray text-sm italic">Uncategorized</span>
                             @endif
                         </td>
 
                         <td class="px-6 py-4 text-right">
-                            <span class="font-bold text-theme-dark">Rp {{ number_format($product->price, 0, ',', '.') }}</span>
+                            <span class="font-bold text-brand-ink tabular-nums">Rp {{ number_format($product->price, 0, ',', '.') }}</span>
                         </td>
 
                         <td class="px-6 py-4">

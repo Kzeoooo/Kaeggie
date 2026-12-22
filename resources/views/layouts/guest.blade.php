@@ -5,22 +5,21 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>Kaeggie — Baby &amp; Child Gear</title>
+        <title>Kaeggie — Comfort &amp; Care for Little Ones</title>
 
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+        @include('layouts.partials.head-brand')
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="font-sans text-gray-900 antialiased">
-        <div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0 bg-theme-bg">
+    <body class="font-sans text-brand-ink antialiased">
+        <div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0 bg-brand-surface">
             <div>
                 <a href="/">
-                    <x-application-logo class="w-20 h-20 fill-current text-theme-dark" />
+                    <x-application-logo layout="stacked" variant="dark" class="h-24 w-auto" />
                 </a>
             </div>
 
-            <div class="w-full sm:max-w-md mt-6 px-6 py-4 bg-white shadow-lg border border-theme-soft sm:rounded-xl overflow-hidden">
+            <div class="w-full sm:max-w-md mt-6 px-6 py-4 bg-white shadow-lg border border-brand-gray-light/40 sm:rounded-2xl overflow-hidden">
                 {{ $slot }}
             </div>
         </div>

@@ -1,39 +1,39 @@
-<nav x-data="{ open: false }" class="bg-white/80 backdrop-blur-md border-b border-theme-soft sticky top-0 z-50">
+<nav x-data="{ open: false }" class="bg-white/80 backdrop-blur-md border-b border-brand-gray-light/40 sticky top-0 z-50">
     <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-20">
             <div class="flex">
                 <div class="shrink-0 flex items-center">
-                    <a href="{{ route('dashboard') }}">
-                        <x-application-logo class="block h-9 w-auto fill-current text-theme-dark" />
+                    <a href="{{ route('dashboard') }}" class="flex items-center">
+                        <x-application-logo class="block h-10 w-auto" />
                     </a>
                 </div>
 
                 <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-                    <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" class="text-theme-dark hover:text-theme-main active:text-theme-main font-medium text-base">
+                    <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" class="text-brand-ink hover:text-brand-pink-600 active:text-brand-pink-600 font-medium text-base">
                         {{ __('Dashboard') }}
                     </x-nav-link>
 
                     @if(Auth::check() && Auth::user()->role === 'admin')
-                        <x-nav-link :href="route('admin.products.index')" :active="request()->routeIs('admin.products.*')" class="text-theme-dark hover:text-theme-main active:text-theme-main font-medium text-base">
+                        <x-nav-link :href="route('admin.products.index')" :active="request()->routeIs('admin.products.*')" class="text-brand-ink hover:text-brand-pink-600 active:text-brand-pink-600 font-medium text-base">
                             {{ __('Manage Product') }}
                         </x-nav-link>
-                        <x-nav-link :href="route('admin.orders.index')" :active="request()->routeIs('admin.orders.*')" class="text-theme-dark hover:text-theme-main active:text-theme-main font-medium text-base">
+                        <x-nav-link :href="route('admin.orders.index')" :active="request()->routeIs('admin.orders.*')" class="text-brand-ink hover:text-brand-pink-600 active:text-brand-pink-600 font-medium text-base">
                             {{ __('Manage Orders') }}
                         </x-nav-link>
-                        <x-nav-link :href="route('admin.categories.index')" :active="request()->routeIs('admin.categories.*')" class="text-theme-dark hover:text-theme-main active:text-theme-main font-medium text-base">
+                        <x-nav-link :href="route('admin.categories.index')" :active="request()->routeIs('admin.categories.*')" class="text-brand-ink hover:text-brand-pink-600 active:text-brand-pink-600 font-medium text-base">
                             {{ __('Manage Categories') }}
                         </x-nav-link>
-                        <x-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')" class="text-theme-dark hover:text-theme-main active:text-theme-main font-medium text-base">
+                        <x-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')" class="text-brand-ink hover:text-brand-pink-600 active:text-brand-pink-600 font-medium text-base">
                             {{ __('Manage Users') }}
                         </x-nav-link>
                     @else
-                        <x-nav-link :href="route('products.index')" :active="request()->routeIs('products.*')" class="text-theme-dark hover:text-theme-main active:text-theme-main font-medium text-base">
+                        <x-nav-link :href="route('products.index')" :active="request()->routeIs('products.*')" class="text-brand-ink hover:text-brand-pink-600 active:text-brand-pink-600 font-medium text-base">
                             {{ __('Shop') }}
                         </x-nav-link>
-                        <x-nav-link :href="route('categories.index')" :active="request()->routeIs('categories.*')" class="text-theme-dark hover:text-theme-main active:text-theme-main font-medium text-base">
+                        <x-nav-link :href="route('categories.index')" :active="request()->routeIs('categories.*')" class="text-brand-ink hover:text-brand-pink-600 active:text-brand-pink-600 font-medium text-base">
                             {{ __('Category') }}
                         </x-nav-link>
-                        <x-nav-link :href="route('orders.index')" :active="request()->routeIs('orders.*')" class="text-theme-dark hover:text-theme-main active:text-theme-main font-medium text-base">
+                        <x-nav-link :href="route('orders.index')" :active="request()->routeIs('orders.*')" class="text-brand-ink hover:text-brand-pink-600 active:text-brand-pink-600 font-medium text-base">
                             {{ __('My Orders') }}
                         </x-nav-link>
                     @endif
@@ -47,7 +47,7 @@
                     @csrf
                     <select name="currency"
                         onchange="this.form.submit()"
-                        class="px-3 py-2 rounded-xl border border-theme-soft bg-white text-sm font-semibold text-theme-dark focus:border-theme-main focus:ring-0">
+                        class="px-3 py-2 rounded-xl border border-brand-gray-light/50 bg-white text-sm font-semibold text-brand-ink focus:border-brand-pink focus:ring-brand-pink">
 
                         @foreach($allowedCurrencies as $curr)
                             <option value="{{ $curr }}" {{ $currentCurrency === $curr ? 'selected' : '' }}>
@@ -59,12 +59,12 @@
                 </form>
 
                 @if(Auth::user()->role !== 'admin')
-                    <a href="{{ route('cart.index') }}" class="me-2 inline-flex items-center px-3 py-2 text-sm font-medium rounded-md text-theme-dark bg-transparent hover:bg-theme-bg hover:text-theme-main transition-colors">
+                    <a href="{{ route('cart.index') }}" class="me-2 inline-flex items-center px-3 py-2 text-sm font-medium rounded-xl text-brand-ink bg-transparent hover:bg-brand-surface hover:text-brand-pink-600 transition-colors">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 me-2" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                             <path d="M3 3h2l.4 2M7 13h10l4-8H5.4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                         <span>Cart</span>
-                        <span class="ms-2 bg-theme-dark text-white rounded-full px-2 py-0.5 text-xs">
+                        <span class="ms-2 bg-brand-ink text-white rounded-full px-2 py-0.5 text-xs">
                             {{ array_sum(session('cart', [])) ?: 0 }}
                         </span>
                     </a>
@@ -72,7 +72,7 @@
 
                 <x-dropdown align="right" width="48">
                     <x-slot name="trigger">
-                        <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-bold rounded-md text-theme-dark bg-transparent hover:text-theme-main focus:outline-none transition ease-in-out duration-150">
+                        <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-semibold rounded-xl text-brand-ink bg-transparent hover:text-brand-pink-600 focus:outline-none transition ease-in-out duration-150">
                             <div>{{ Auth::user()->name }}</div>
 
                             <div class="ms-1">
@@ -125,7 +125,7 @@
                     <select
                         name="currency"
                         onchange="this.form.submit()"
-                        class="px-3 py-2 rounded-xl border border-theme-soft bg-white text-sm font-semibold text-theme-dark focus:border-theme-main focus:ring-0"
+                        class="px-3 py-2 rounded-xl border border-brand-gray-light/50 bg-white text-sm font-semibold text-brand-ink focus:border-brand-pink focus:ring-brand-pink"
                     >
                         @foreach($allowedCurrencies as $curr)
                             <option value="{{ $curr }}" {{ $currentCurrency === $curr ? 'selected' : '' }}>
@@ -137,20 +137,20 @@
 
                 <form method="GET" action="{{ route('products.index') }}" class="me-4 flex items-center">
                     <input type="text" name="q" value="{{ request('q') }}" placeholder="Search products..."
-                        class="w-48 px-3 py-2 text-sm border border-theme-soft rounded-l-lg focus:ring-theme-main focus:border-theme-main bg-white">
-                    <button type="submit" class="px-3 py-2 bg-theme-main text-white rounded-r-lg hover:bg-theme-dark transition-colors">
+                        class="w-48 px-3 py-2 text-sm border border-brand-gray-light/50 rounded-l-xl focus:ring-brand-pink focus:border-brand-pink bg-white">
+                    <button type="submit" class="px-3 py-2 bg-brand-pink-600 text-white rounded-r-xl hover:bg-brand-ink transition-colors">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                         </svg>
                     </button>
                 </form>
-                <a href="{{ route('login') }}" class="text-sm font-medium text-theme-dark hover:text-theme-main transition-colors">Login</a>
-                <a href="{{ route('register') }}" class="px-4 py-2 text-sm font-medium text-white bg-theme-main rounded-lg hover:bg-theme-dark transition-colors">Register</a>
+                <a href="{{ route('login') }}" class="text-sm font-medium text-brand-ink hover:text-brand-pink-600 transition-colors">Login</a>
+                <a href="{{ route('register') }}" class="px-4 py-2 text-sm font-semibold text-white bg-brand-pink-600 rounded-xl hover:bg-brand-ink transition-colors">Register</a>
             </div>
             @endauth
 
             <div class="-me-2 flex items-center sm:hidden">
-                <button @click="open = ! open" class="inline-flex items-center justify-center p-2 rounded-md text-theme-dark hover:text-theme-main hover:bg-theme-bg focus:outline-none focus:bg-theme-bg transition duration-150 ease-in-out">
+                <button @click="open = ! open" class="inline-flex items-center justify-center p-2 rounded-md text-brand-ink hover:text-brand-pink-600 hover:bg-brand-surface focus:outline-none focus:bg-brand-surface transition duration-150 ease-in-out">
                     <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                         <path :class="{'hidden': open, 'inline-flex': ! open }" class="inline-flex" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
                         <path :class="{'hidden': ! open, 'inline-flex': open }" class="hidden" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -160,18 +160,18 @@
         </div>
     </div>
 
-    <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden bg-white border-t border-theme-soft">
-        <div class="px-4 py-3 border-b border-theme-soft">
+    <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden bg-white border-t border-brand-gray-light/40">
+        <div class="px-4 py-3 border-b border-brand-gray-light/40">
             <form method="POST" action="{{ route('currency.update') }}" class="flex items-center gap-2">
                 @csrf
-                <label for="currency-mobile" class="text-sm font-semibold text-theme-dark whitespace-nowrap">
+                <label for="currency-mobile" class="text-sm font-semibold text-brand-ink whitespace-nowrap">
                     Currency
                 </label>
                 <select
                     name="currency"
                     id="currency-mobile"
                     onchange="this.form.submit()"
-                    class="flex-1 px-3 py-2 rounded-xl border border-theme-soft bg-white text-sm font-semibold text-theme-dark focus:border-theme-main focus:ring-0"
+                    class="flex-1 px-3 py-2 rounded-xl border border-brand-gray-light/50 bg-white text-sm font-semibold text-brand-ink focus:border-brand-pink focus:ring-brand-pink"
                 >
                     @foreach($allowedCurrencies as $curr)
                         <option value="{{ $curr }}" {{ $currentCurrency === $curr ? 'selected' : '' }}>
@@ -183,16 +183,16 @@
         </div>
 
         <div class="pt-2 pb-3 space-y-1">
-            <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" class="text-theme-dark border-theme-main bg-theme-bg/50">
+            <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" class="text-brand-ink border-brand-pink-600 bg-brand-surface">
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
         </div>
 
         @auth
-        <div class="pt-4 pb-1 border-t border-theme-soft">
+        <div class="pt-4 pb-1 border-t border-brand-gray-light/40">
             <div class="px-4">
-                <div class="font-medium text-base text-theme-dark">{{ Auth::user()->name }}</div>
-                <div class="font-medium text-sm text-gray-500">{{ Auth::user()->email }}</div>
+                <div class="font-medium text-base text-brand-ink">{{ Auth::user()->name }}</div>
+                <div class="font-medium text-sm text-brand-gray">{{ Auth::user()->email }}</div>
             </div>
 
             <div class="mt-3 space-y-1">
@@ -233,7 +233,7 @@
             </div>
         </div>
         @else
-        <div class="pt-4 pb-1 border-t border-theme-soft">
+        <div class="pt-4 pb-1 border-t border-brand-gray-light/40">
              <x-responsive-nav-link :href="route('login')">Login</x-responsive-nav-link>
              <x-responsive-nav-link :href="route('register')">Register</x-responsive-nav-link>
         </div>

@@ -6,10 +6,11 @@
     <title>Demo API Kurs - Kaeggie</title>
     <style>
         body {
-            font-family: Arial, sans-serif;
-            background: #f7faf9;
+            font-family: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
+            background: #fff8fb;
             margin: 0;
             padding: 30px;
+            color: #404040;
         }
 
         .container {
@@ -18,12 +19,12 @@
         }
 
         h1 {
-            color: #1b4d4b;
+            color: #404040;
             margin-bottom: 10px;
         }
 
         .desc {
-            color: #555;
+            color: #737373;
             margin-bottom: 20px;
         }
 
@@ -50,7 +51,7 @@
         }
 
         button {
-            background: #2e9e98;
+            background: #d6006f;
             color: white;
             border: none;
             cursor: pointer;
@@ -67,8 +68,8 @@
         }
 
         .alert-success {
-            background: #d2eae7;
-            color: #1b4d4b;
+            background: #d9fcfd;
+            color: #404040;
         }
 
         .alert-danger {
@@ -92,11 +93,11 @@
         .card h3 {
             margin-top: 0;
             margin-bottom: 8px;
-            color: #1b4d4b;
+            color: #404040;
         }
 
         .small {
-            color: #666;
+            color: #737373;
             font-size: 14px;
         }
 
@@ -104,7 +105,7 @@
             margin-top: 12px;
             font-size: 20px;
             font-weight: bold;
-            color: #2e9e98;
+            color: #d6006f;
         }
     </style>
 </head>

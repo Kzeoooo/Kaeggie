@@ -1,25 +1,25 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center">
-            <h2 class="font-black text-2xl text-theme-dark leading-tight">
+            <h2 class="font-extrabold font-display text-2xl text-brand-ink leading-tight">
                 {{ __('Order Management') }}
             </h2>
-            <span class="text-sm text-gray-500">Admin / Orders</span>
+            <span class="text-sm text-brand-gray">Admin / Orders</span>
         </div>
     </x-slot>
 
     <div class="py-10">
         <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
             
-            <div class="bg-white p-6 rounded-3xl border border-theme-soft shadow-sm mb-8 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="bg-white p-6 rounded-3xl border border-brand-gray-light/40 shadow-sm mb-8 flex flex-col md:flex-row justify-between items-center gap-4">
                 <div>
-                    <h3 class="text-lg font-bold text-theme-dark">All Transactions</h3>
-                    <p class="text-gray-500 text-sm">Monitor and manage all customer orders.</p>
+                    <h3 class="text-lg font-bold font-display text-brand-ink">All Transactions</h3>
+                    <p class="text-brand-gray text-sm">Monitor and manage all customer orders.</p>
                 </div>
 
                 <form method="GET" class="flex gap-3 w-full md:w-auto">
                     <div class="relative">
-                        <select name="status" class="appearance-none pl-4 pr-10 py-3 rounded-xl border-theme-soft bg-gray-50 focus:bg-white focus:ring-theme-main focus:border-theme-main font-medium text-theme-dark cursor-pointer transition-colors">
+                        <select name="status" class="appearance-none pl-4 pr-10 py-3 rounded-xl border-brand-gray-light/60 bg-gray-50 focus:bg-white focus:ring-brand-pink focus:border-brand-pink font-medium text-brand-ink cursor-pointer transition-colors">
                             <option value="">-- All Status --</option>
                             <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
                             <option value="processing" {{ request('status') == 'processing' ? 'selected' : '' }}>Processing</option>
@@ -27,21 +27,21 @@
                             <option value="delivered" {{ request('status') == 'delivered' ? 'selected' : '' }}>Delivered</option>
                             <option value="cancelled" {{ request('status') == 'cancelled' ? 'selected' : '' }}>Cancelled</option>
                         </select>
-                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-500">
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-brand-gray">
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                         </div>
                     </div>
-                    <button type="submit" class="bg-theme-dark hover:bg-theme-main text-white font-bold py-3 px-6 rounded-xl transition-all shadow-md hover:shadow-lg transform hover:-translate-y-1">
+                    <button type="submit" class="bg-brand-pink-600 hover:bg-brand-ink text-white font-semibold py-3 px-6 rounded-2xl transition-all shadow-md hover:shadow-lg transform hover:-translate-y-1">
                         Filter
                     </button>
                 </form>
             </div>
 
-            <div class="bg-white border border-theme-soft rounded-[2rem] shadow-sm overflow-hidden">
+            <div class="bg-white border border-brand-gray-light/40 rounded-3xl shadow-sm overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
-                            <tr class="bg-theme-bg/50 border-b border-theme-soft text-theme-dark uppercase text-xs tracking-wider">
+                            <tr class="bg-gray-50 border-b border-brand-gray-light/40 text-brand-ink uppercase text-xs tracking-wider">
                                 <th class="px-8 py-5 font-bold">Order ID</th>
                                 <th class="px-6 py-5 font-bold">Customer</th>
                                 <th class="px-6 py-5 font-bold">Status</th>
@@ -53,11 +53,11 @@
                             @forelse($orders as $order)
                                 <tr class="hover:bg-gray-50 transition-colors group">
                                     <td class="px-8 py-5">
-                                        <span class="font-mono font-bold text-theme-main">#{{ $order->id }}</span>
+                                        <span class="font-mono font-bold text-brand-ink">#{{ $order->id }}</span>
                                     </td>
                                     <td class="px-6 py-5">
-                                        <div class="font-bold text-theme-dark">{{ $order->user->name }}</div>
-                                        <div class="text-xs text-gray-400">{{ $order->user->email }}</div>
+                                        <div class="font-bold text-brand-ink">{{ $order->user->name }}</div>
+                                        <div class="text-xs text-brand-gray">{{ $order->user->email }}</div>
                                     </td>
                                     <td class="px-6 py-5">
                                         @php
@@ -74,13 +74,13 @@
                                             {{ $order->status }}
                                         </span>
                                     </td>
-                                    <td class="px-6 py-5 text-sm text-gray-500">
+                                    <td class="px-6 py-5 text-sm text-brand-gray">
                                         {{ $order->created_at->format('d M Y') }}
                                         <br>
-                                        <span class="text-xs text-gray-400">{{ $order->created_at->format('H:i') }}</span>
+                                        <span class="text-xs text-brand-gray">{{ $order->created_at->format('H:i') }}</span>
                                     </td>
                                     <td class="px-6 py-5 text-center">
-                                        <a href="{{ route('admin.orders.show', $order) }}" class="inline-flex items-center gap-1 text-sm font-bold text-theme-main hover:text-theme-dark hover:underline transition-colors">
+                                        <a href="{{ route('admin.orders.show', $order) }}" class="inline-flex items-center gap-1 text-sm font-semibold text-brand-pink-600 hover:text-brand-ink hover:underline transition-colors">
                                             Manage
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
                                         </a>

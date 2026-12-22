@@ -1,10 +1,10 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center">
-            <h2 class="font-bold text-2xl text-theme-dark leading-tight">
+            <h2 class="font-bold font-display text-2xl text-brand-ink leading-tight">
                 {{ __('Dashboard') }}
             </h2>
-            <span class="text-xs font-bold tracking-wider text-theme-dark bg-theme-main/20 px-3 py-1 rounded-full border border-theme-soft uppercase">
+            <span class="text-xs font-semibold tracking-wider text-brand-ink bg-brand-cyan-soft px-3 py-1 rounded-full border border-brand-cyan/40 uppercase">
                 {{ Auth::user()->role === 'admin' ? 'Administrator Mode' : 'Customer Area' }}
             </span>
         </div>

@@ -100,6 +100,16 @@ MIDTRANS_IS_PRODUCTION=false
 php artisan test
 ```
 
+## Aset brand
+Untuk menghasilkan ulang varian logo (`dark`/`light`, `@1x`/`@2x`), favicon, ikon PWA, dan `og-image.png` dari logo master di `public/images/brand/`:
+```bash
+node scripts/brand-assets.mjs
+```
+Untuk mengoptimasi gambar dari `resources/brand-src/` ke format WebP dan JPG fallback di `public/images/`:
+```bash
+node scripts/optimize-images.mjs
+```
+
 ## Deployment
 Lihat [DEPLOY.md](DEPLOY.md) untuk checklist deployment ke server produksi.
 

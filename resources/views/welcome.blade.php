@@ -5,8 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Kaeggie — Comfort &amp; Care for Little Ones</title>
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800,900&display=swap" rel="stylesheet" />
+    @include('layouts.partials.head-brand')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <style>
@@ -15,7 +14,7 @@
             position: fixed;
             inset: 0;
             z-index: 9999;
-            background-color: #fdfbf7;
+            background-color: #fff8fb;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -168,44 +167,44 @@
     </style>
 </head>
 
-<body class="antialiased bg-theme-bg text-theme-dark font-sans overflow-x-hidden locked">
+<body class="antialiased bg-brand-surface text-brand-ink font-sans overflow-x-hidden locked">
 
     <div id="intro-overlay">
         <div
-            class="blob bg-theme-main w-[500px] h-[500px] rounded-full top-0 left-0 -translate-x-1/3 -translate-y-1/3 mix-blend-multiply">
+            class="blob bg-brand-pink w-[500px] h-[500px] rounded-full top-0 left-0 -translate-x-1/3 -translate-y-1/3 mix-blend-multiply opacity-30">
         </div>
         <div
-            class="blob bg-teal-100 w-[600px] h-[600px] rounded-full bottom-0 right-0 translate-x-1/3 translate-y-1/3 mix-blend-multiply animation-delay-2000">
+            class="blob bg-brand-cyan-soft w-[600px] h-[600px] rounded-full bottom-0 right-0 translate-x-1/3 translate-y-1/3 mix-blend-multiply animation-delay-2000">
         </div>
         <div
-            class="blob bg-amber-100 w-[400px] h-[400px] rounded-full top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 mix-blend-multiply opacity-40">
+            class="blob bg-brand-pink-soft w-[400px] h-[400px] rounded-full top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 mix-blend-multiply opacity-60">
         </div>
 
-        <div class="relative z-10 text-center text-theme-dark px-6">
+        <div class="relative z-10 text-center text-brand-ink px-6">
             <div class="intro-text-wrapper mb-2">
-                <p class="intro-text text-lg md:text-xl font-bold tracking-[0.4em] text-theme-main uppercase"
+                <p class="intro-text text-lg md:text-xl font-bold tracking-[0.4em] text-brand-pink-600 uppercase"
                     style="animation-delay: 0.8s;">
                     Welcome To
                 </p>
             </div>
 
             <div class="intro-text-wrapper mb-4">
-                <h1 class="intro-text text-7xl md:text-9xl font-black tracking-tighter text-theme-dark"
+                <h1 class="intro-text text-7xl md:text-9xl font-extrabold font-display tracking-tight text-brand-ink"
                     style="animation-delay: 1.2s;">
-                    KAEGGIE<span class="text-theme-main">.</span>
+                    KAEGGIE<span class="text-brand-pink">.</span>
                 </h1>
             </div>
 
             <div class="intro-text-wrapper">
-                <p class="intro-text text-xl md:text-2xl font-medium text-gray-500 italic"
+                <p class="intro-text text-xl md:text-2xl font-medium text-brand-gray italic"
                     style="animation-delay: 1.8s;">
-                    "Gentle sleep, <span class="text-theme-main font-bold not-italic">peaceful minds.</span>"
+                    "Gentle sleep, <span class="text-brand-pink-600 font-bold not-italic">peaceful minds.</span>"
                 </p>
             </div>
 
-            <div class="w-32 h-1.5 bg-gray-200 rounded-full mx-auto mt-16 overflow-hidden intro-text"
+            <div class="w-32 h-1.5 bg-brand-pink-soft rounded-full mx-auto mt-16 overflow-hidden intro-text"
                 style="animation-delay: 2.2s;">
-                <div class="h-full bg-theme-main animate-[loading_3.5s_ease-in-out_forwards]"></div>
+                <div class="h-full bg-brand-pink animate-[loading_3.5s_ease-in-out_forwards]"></div>
             </div>
             <style>
                 @keyframes loading {
@@ -223,26 +222,24 @@
 
     <div id="main-site" class="opacity-0 transition-opacity duration-1000">
 
-        <nav class="flex items-center justify-between p-6 lg:px-16 fixed w-full z-50 bg-theme-bg/80 backdrop-blur-md border-b border-theme-soft/30 transition-all duration-300"
+        <nav class="flex items-center justify-between p-6 lg:px-16 fixed w-full z-50 bg-brand-surface/85 backdrop-blur-md border-b border-brand-gray-light/30 transition-all duration-300"
             id="navbar">
-            <div class="flex items-center gap-2">
-                <x-application-logo class="w-10 h-10 fill-current text-theme-main" />
-                <span class="font-extrabold text-2xl tracking-tighter text-theme-dark">Kaeggie<span
-                        class="text-theme-main text-4xl leading-none">.</span></span>
-            </div>
+            <a href="{{ url('/') }}" class="flex items-center">
+                <x-application-logo class="h-10 w-auto" />
+            </a>
 
             <div class="flex items-center gap-6 font-medium">
                 @if (Route::has('login'))
                     @auth
                         <a href="{{ url('/dashboard') }}"
-                            class="px-4 py-2 rounded-lg hover:bg-theme-main/20 text-theme-dark transition font-bold">Dashboard</a>
+                            class="px-4 py-2 rounded-2xl hover:bg-brand-pink-soft text-brand-ink transition font-semibold">Dashboard</a>
                     @else
                         <a href="{{ route('login') }}"
-                            class="px-4 py-2 text-theme-dark hover:text-theme-main transition hidden sm:block font-bold">Log
+                            class="px-4 py-2 text-brand-ink hover:text-brand-pink-600 transition hidden sm:block font-semibold">Log
                             in</a>
                         @if (Route::has('register'))
                             <a href="{{ route('register') }}"
-                                class="px-8 py-3 rounded-full bg-theme-dark text-white hover:bg-theme-main transition shadow-lg hover:shadow-theme-main/50 transform hover:-translate-y-1 font-bold">Register
+                                class="px-8 py-3 rounded-full bg-brand-pink-600 text-white hover:bg-brand-ink transition shadow-lg hover:shadow-brand-pink/30 transform hover:-translate-y-1 font-semibold">Register
                                 Now</a>
                         @endif
                     @endauth
@@ -253,7 +250,7 @@
         <main>
             <section class="relative pt-32 pb-20 lg:pt-40 lg:pb-32 px-6 lg:px-20 w-full overflow-hidden">
                 <div
-                    class="absolute top-0 right-0 w-[500px] h-[500px] bg-theme-main/10 rounded-full blur-[100px] -z-10 animate-pulse">
+                    class="absolute top-0 right-0 w-[500px] h-[500px] bg-brand-pink/10 rounded-full blur-[100px] -z-10 animate-pulse">
                 </div>
 
                 <div
@@ -262,23 +259,23 @@
                     <div class="lg:w-1/2 space-y-8 text-center lg:text-left z-10">
                         <div class="reveal active">
                             <span
-                                class="inline-block px-5 py-2 rounded-full bg-theme-main/10 text-theme-dark text-sm font-bold tracking-[0.2em] mb-6 border border-theme-main/20 uppercase hover:bg-theme-main hover:text-white transition-colors duration-300 cursor-default">
+                                class="inline-block px-5 py-2 rounded-full bg-brand-cyan-soft text-brand-ink text-sm font-bold tracking-[0.2em] mb-6 border border-brand-cyan/40 uppercase cursor-default">
                                 Kaeggie Collection 🐨
                             </span>
                             <h1
-                                class="text-6xl sm:text-7xl lg:text-8xl font-black leading-none tracking-tighter text-theme-dark mb-4">
+                                class="text-6xl sm:text-7xl lg:text-8xl font-extrabold font-display leading-none tracking-tight text-brand-ink mb-4">
                                 Kaeggie<br>
                                 <span
-                                    class="text-transparent bg-clip-text bg-gradient-to-r from-theme-main via-teal-500 to-theme-main animate-gradient-text">
+                                    class="text-transparent bg-clip-text bg-gradient-to-r from-brand-pink via-brand-pink-600 to-brand-pink animate-gradient-text">
                                     Tidur Nyaman,
                                 </span>
                             </h1>
-                            <h2 class="text-5xl sm:text-6xl lg:text-7xl font-black leading-none tracking-tighter text-theme-dark mb-4">
+                            <h2 class="text-5xl sm:text-6xl lg:text-7xl font-extrabold font-display leading-none tracking-tight text-brand-ink mb-4">
                                 Hati Tenang.
                             </h2>
                         </div>
 
-                        <p class="text-xl text-gray-500 max-w-lg mx-auto lg:mx-0 leading-relaxed reveal delay-100">
+                        <p class="text-xl text-brand-gray max-w-lg mx-auto lg:mx-0 leading-relaxed reveal delay-100">
                             Perlengkapan tidur &amp; tumbuh kembang bayi dan anak—dari Magic Pillow, Hugging Pillow dengan
                             silicone teether, hingga Coloring Bolster. Lembut, aman, dan penuh ketenangan untuk orang tua.
                         </p>
@@ -286,13 +283,11 @@
                         <div
                             class="flex flex-col sm:flex-row gap-5 justify-center lg:justify-start pt-4 reveal delay-200">
                             <a href="{{ route('register') }}"
-                                class="group relative px-10 py-5 bg-theme-dark text-white rounded-2xl font-bold text-xl overflow-hidden shadow-2xl transition-all hover:scale-105">
-                                <span
-                                    class="absolute inset-0 w-full h-full bg-theme-main/50 group-hover:translate-x-full ease-out duration-500 transition-transform -translate-x-full"></span>
+                                class="group relative px-10 py-5 bg-brand-pink-600 text-white rounded-2xl font-semibold text-xl overflow-hidden shadow-2xl transition-all hover:scale-105 hover:bg-brand-ink">
                                 <span class="relative">Jelajahi Koleksi</span>
                             </a>
                             <a href="#features"
-                                class="px-10 py-5 bg-transparent border-2 border-theme-dark/10 text-theme-dark rounded-2xl font-bold text-xl hover:bg-white hover:border-transparent hover:shadow-xl transition-all">
+                                class="px-10 py-5 bg-transparent border-2 border-brand-gray-light/50 text-brand-ink rounded-2xl font-semibold text-xl hover:bg-white hover:border-transparent hover:shadow-xl transition-all">
                                 Kenali Keunggulan
                             </a>
                         </div>
@@ -300,7 +295,7 @@
 
                     <div class="lg:w-1/2 w-full relative flex justify-end">
                         <div
-                            class="absolute top-1/2 right-0 -translate-y-1/2 w-[140%] h-[140%] bg-gradient-to-l from-theme-main/20 to-transparent rounded-full blur-[120px] -z-10 pointer-events-none">
+                            class="absolute top-1/2 right-0 -translate-y-1/2 w-[140%] h-[140%] bg-gradient-to-l from-brand-pink/15 to-transparent rounded-full blur-[120px] -z-10 pointer-events-none">
                         </div>
 
                         <div class="relative z-10 w-full lg:w-[90%] animate-float">
@@ -309,15 +304,20 @@
                                 <div
                                     class="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors z-10">
                                 </div>
-                                <img src="{{ asset('images/showcase.jpg') }}"
-                                    alt="Kaeggie Baby & Child Sleep Collection"
-                                    class="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-[2s]">
+                                <picture>
+                                    <source srcset="{{ asset('images/showcase.webp') }}" type="image/webp">
+                                    <img src="{{ asset('images/showcase.jpg') }}"
+                                        width="1152"
+                                        height="864"
+                                        alt="Kaeggie Baby & Child Sleep Collection"
+                                        class="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-[2s]">
+                                </picture>
                             </div>
 
                             <div
                                 class="absolute -bottom-10 -left-10 bg-white p-6 rounded-3xl shadow-xl animate-float delay-300 hidden lg:block">
-                                <p class="font-black text-4xl text-theme-dark">100%</p>
-                                <p class="text-sm font-bold text-gray-400 uppercase tracking-wider">Baby-Safe Material
+                                <p class="font-extrabold font-display text-4xl text-brand-ink">100%</p>
+                                <p class="text-sm font-bold text-brand-gray uppercase tracking-wider">Baby-Safe Material
                                 </p>
                             </div>
                         </div>
@@ -327,9 +327,9 @@
 
             <div class="w-full overflow-hidden py-12 -my-4">
                 <section
-                    class="py-8 bg-theme-dark text-white border-y border-white/10 rotate-1 scale-110 transform origin-center shadow-2xl z-20 relative">
+                    class="py-8 bg-brand-ink text-white border-y border-white/10 rotate-1 scale-110 transform origin-center shadow-2xl z-20 relative">
                     <div class="marquee-container">
-                        <div class="marquee-content font-black text-4xl uppercase tracking-tighter opacity-80">
+                        <div class="marquee-content font-extrabold font-display text-4xl uppercase tracking-tight opacity-90">
                             Magic Pillow • Hugging Pillow • Silicone Teether • Coloring Bolster • Baby-Safe Materials • Kaeggie Official •
                             Magic Pillow • Hugging Pillow • Silicone Teether • Coloring Bolster • Baby-Safe Materials • Kaeggie Official •
                         </div>
@@ -340,104 +340,102 @@
             <section id="features" class="py-32 bg-white/50 relative">
                 <div class="max-w-[1600px] mx-auto px-6 lg:px-20 relative z-10">
                     <div class="text-center mb-20 reveal">
-                        <h2 class="text-5xl font-black text-theme-dark uppercase tracking-tight">Why Parents Trust Kaeggie</h2>
-                        <div class="w-24 h-2 bg-theme-main mx-auto mt-6 rounded-full"></div>
+                        <h2 class="text-5xl font-extrabold font-display text-brand-ink uppercase tracking-tight">Why Parents Trust Kaeggie</h2>
+                        <div class="w-24 h-2 bg-brand-pink mx-auto mt-6 rounded-full"></div>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-12">
                         <div
-                            class="bg-white p-12 rounded-[2.5rem] border border-gray-100 shadow-xl shadow-gray-200/50 hover:shadow-2xl hover:shadow-theme-main/20 transition-all duration-500 hover:-translate-y-4 reveal delay-100 group">
+                            class="bg-white p-12 rounded-3xl border border-brand-gray-light/30 shadow-xl shadow-gray-200/50 hover:shadow-2xl hover:shadow-brand-pink/15 transition-all duration-500 hover:-translate-y-4 reveal delay-100 group">
                             <div
-                                class="w-24 h-24 bg-theme-bg text-theme-main rounded-3xl flex items-center justify-center mx-auto mb-10 group-hover:rotate-12 transition-transform duration-500">
+                                class="w-24 h-24 bg-brand-pink-soft text-brand-pink rounded-3xl flex items-center justify-center mx-auto mb-10 group-hover:rotate-12 transition-transform duration-500">
                                 <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 3.214L13 21l-2.286-6.857L5 12l5.714-3.214L13 3z">
                                     </path>
                                 </svg>
                             </div>
-                            <h3 class="text-3xl font-black text-theme-dark mb-4 text-center">Baby-Safe Material</h3>
-                            <p class="text-gray-500 leading-relaxed text-center">Bahan lembut, breathable, dan aman untuk kulit sensitif bayi serta anak-anak.</p>
+                            <h3 class="text-3xl font-bold font-display text-brand-ink mb-4 text-center">Baby-Safe Material</h3>
+                            <p class="text-brand-gray leading-relaxed text-center">Bahan lembut, breathable, dan aman untuk kulit sensitif bayi serta anak-anak.</p>
                         </div>
                         <div
-                            class="bg-white p-12 rounded-[2.5rem] border border-gray-100 shadow-xl shadow-gray-200/50 hover:shadow-2xl hover:shadow-theme-main/20 transition-all duration-500 hover:-translate-y-4 reveal delay-200 group">
+                            class="bg-white p-12 rounded-3xl border border-brand-gray-light/30 shadow-xl shadow-gray-200/50 hover:shadow-2xl hover:shadow-brand-pink/15 transition-all duration-500 hover:-translate-y-4 reveal delay-200 group">
                             <div
-                                class="w-24 h-24 bg-theme-bg text-theme-main rounded-3xl flex items-center justify-center mx-auto mb-10 group-hover:rotate-12 transition-transform duration-500">
+                                class="w-24 h-24 bg-brand-pink-soft text-brand-pink rounded-3xl flex items-center justify-center mx-auto mb-10 group-hover:rotate-12 transition-transform duration-500">
                                 <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
                                 </svg>
                             </div>
-                            <h3 class="text-3xl font-black text-theme-dark mb-4 text-center">Ergonomic Comfort</h3>
-                            <p class="text-gray-500 leading-relaxed text-center">Magic Pillow, Hugging Pillow dengan silicone teether, dan Coloring Bolster untuk tidur &amp; tumbuh kembang optimal.</p>
+                            <h3 class="text-3xl font-bold font-display text-brand-ink mb-4 text-center">Ergonomic Comfort</h3>
+                            <p class="text-brand-gray leading-relaxed text-center">Magic Pillow, Hugging Pillow dengan silicone teether, dan Coloring Bolster untuk tidur &amp; tumbuh kembang optimal.</p>
                         </div>
                         <div
-                            class="bg-white p-12 rounded-[2.5rem] border border-gray-100 shadow-xl shadow-gray-200/50 hover:shadow-2xl hover:shadow-theme-main/20 transition-all duration-500 hover:-translate-y-4 reveal delay-300 group">
+                            class="bg-white p-12 rounded-3xl border border-brand-gray-light/30 shadow-xl shadow-gray-200/50 hover:shadow-2xl hover:shadow-brand-pink/15 transition-all duration-500 hover:-translate-y-4 reveal delay-300 group">
                             <div
-                                class="w-24 h-24 bg-theme-bg text-theme-main rounded-3xl flex items-center justify-center mx-auto mb-10 group-hover:rotate-12 transition-transform duration-500">
+                                class="w-24 h-24 bg-brand-pink-soft text-brand-pink rounded-3xl flex items-center justify-center mx-auto mb-10 group-hover:rotate-12 transition-transform duration-500">
                                 <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z">
                                     </path>
                                 </svg>
                             </div>
-                            <h3 class="text-3xl font-black text-theme-dark mb-4 text-center">Peace of Mind</h3>
-                            <p class="text-gray-500 leading-relaxed text-center">Kualitas terjaga, transaksi aman, dan pengiriman cepat untuk ketenangan pikiran orang tua.</p>
+                            <h3 class="text-3xl font-bold font-display text-brand-ink mb-4 text-center">Peace of Mind</h3>
+                            <p class="text-brand-gray leading-relaxed text-center">Kualitas terjaga, transaksi aman, dan pengiriman cepat untuk ketenangan pikiran orang tua.</p>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <section class="py-32 bg-theme-dark relative overflow-hidden group">
+            <section class="py-32 bg-brand-ink relative overflow-hidden group">
                 <div
                     class="absolute inset-0 opacity-5 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjIiIGZpbGw9IiNGRkZGRkYiLz48L3N2Zz4=')] group-hover:scale-110 transition-transform duration-[3s]">
                 </div>
                 <div
-                    class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-theme-main/20 rounded-full blur-[150px]">
+                    class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-brand-pink/20 rounded-full blur-[150px]">
                 </div>
 
                 <div class="max-w-[1200px] mx-auto text-center px-6 relative z-10 reveal">
-                    <h2 class="text-5xl lg:text-7xl font-black text-white mb-10 leading-tight tracking-tighter">
+                    <h2 class="text-5xl lg:text-7xl font-extrabold font-display text-white mb-10 leading-tight tracking-tight">
                         "Softness they love. <br> <span
-                            class="text-transparent bg-clip-text bg-gradient-to-r from-theme-soft to-teal-200">Trust
+                            class="text-transparent bg-clip-text bg-gradient-to-r from-brand-pink-soft to-brand-cyan">Trust
                             you deserve.</span>"
                     </h2>
                     <a href="{{ route('register') }}"
-                        class="inline-block px-12 py-6 bg-white text-theme-dark rounded-full font-black text-2xl hover:bg-theme-main hover:text-white transition-all shadow-[0_0_40px_rgba(255,255,255,0.25)] hover:shadow-[0_0_60px_rgba(46,158,152,0.5)] transform hover:scale-110">
+                        class="inline-block px-12 py-6 bg-white text-brand-ink rounded-full font-bold text-2xl hover:bg-brand-pink hover:text-white transition-all shadow-[0_0_40px_rgba(255,255,255,0.25)] hover:shadow-[0_0_60px_rgba(255,29,144,0.45)] transform hover:scale-110">
                         Mulai Belanja &rarr;
                     </a>
                 </div>
             </section>
         </main>
 
-        <footer class="bg-white pt-20 pb-10 border-t border-gray-100 mt-auto reveal">
+        <footer class="bg-white pt-20 pb-10 border-t border-brand-gray-light/30 mt-auto reveal">
             <div class="max-w-[1600px] mx-auto px-6 lg:px-20 grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
                 <div class="col-span-1 md:col-span-2">
-                    <div class="flex items-center gap-2 mb-6">
-                        <x-application-logo class="w-10 h-10 fill-current text-theme-main" />
-                        <span
-                            class="font-black text-3xl text-theme-dark tracking-tighter">Kaeggie.</span>
+                    <div class="mb-6">
+                        <x-application-logo variant="dark" class="h-10 w-auto" />
                     </div>
-                    <p class="text-gray-500 pr-6 mb-6 text-lg leading-relaxed">
+                    <p class="text-brand-gray pr-6 mb-6 text-lg leading-relaxed">
                         Menghadirkan perlengkapan tidur dan tumbuh kembang bayi &amp; anak bernuansa hangat, aman, dan berkualitas tinggi untuk ketenangan pikiran keluarga.
                     </p>
                 </div>
                 <div>
-                    <h4 class="font-black text-theme-dark mb-8 uppercase tracking-widest text-sm">Koleksi</h4>
-                    <ul class="space-y-4 text-gray-500 font-bold">
-                        <li><a href="{{ route('products.index') }}" class="hover:text-theme-main hover:pl-2 transition-all">Magic Pillow</a>
+                    <h4 class="font-bold text-brand-ink mb-8 uppercase tracking-widest text-sm">Koleksi</h4>
+                    <ul class="space-y-4 text-brand-gray font-semibold">
+                        <li><a href="{{ route('products.index') }}" class="hover:text-brand-pink-600 hover:pl-2 transition-all">Magic Pillow</a>
                         </li>
-                        <li><a href="{{ route('products.index') }}" class="hover:text-theme-main hover:pl-2 transition-all">Hugging Pillow</a>
+                        <li><a href="{{ route('products.index') }}" class="hover:text-brand-pink-600 hover:pl-2 transition-all">Hugging Pillow</a>
                         </li>
-                        <li><a href="{{ route('products.index') }}" class="hover:text-theme-main hover:pl-2 transition-all">Coloring Bolster</a>
+                        <li><a href="{{ route('products.index') }}" class="hover:text-brand-pink-600 hover:pl-2 transition-all">Coloring Bolster</a>
                         </li>
                     </ul>
                 </div>
                 <div>
-                    <h4 class="font-black text-theme-dark mb-8 uppercase tracking-widest text-sm">Kontak</h4>
-                    <ul class="space-y-4 text-gray-500 font-medium">
+                    <h4 class="font-bold text-brand-ink mb-8 uppercase tracking-widest text-sm">Kontak</h4>
+                    <ul class="space-y-4 text-brand-gray font-medium">
                         <li class="flex items-center gap-3">
                             <div
-                                class="w-8 h-8 rounded-full bg-theme-bg flex items-center justify-center text-theme-main">
+                                class="w-8 h-8 rounded-full bg-brand-pink-soft flex items-center justify-center text-brand-pink-600">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z">
@@ -448,7 +446,7 @@
                         </li>
                         <li class="flex items-center gap-3">
                             <div
-                                class="w-8 h-8 rounded-full bg-theme-bg flex items-center justify-center text-theme-main">
+                                class="w-8 h-8 rounded-full bg-brand-pink-soft flex items-center justify-center text-brand-pink-600">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z">
@@ -462,7 +460,7 @@
                     </ul>
                 </div>
             </div>
-            <div class="text-center py-8 border-t border-gray-100 text-sm text-gray-400 font-bold tracking-wider">
+            <div class="text-center py-8 border-t border-brand-gray-light/30 text-sm text-brand-gray font-bold tracking-wider">
                 &copy; {{ date('Y') }} Kaeggie. CRAFTED FOR LITTLE DREAMERS.
             </div>
         </footer>
