@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             AdminSeeder::class,
             ShippingZoneSeeder::class,
+            SizePresetSeeder::class,
         ]);
 
         if (app()->environment('production')) {

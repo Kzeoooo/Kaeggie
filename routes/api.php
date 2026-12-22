@@ -32,16 +32,16 @@ $transformPublicProduct = static function (Product $product): array {
             'name' => $variant->name,
             'price' => (int) $variant->price,
             'stock' => (int) $variant->stock,
-            'age_recommendation' => $variant->age_recommendation,
-            'flat_width_cm' => $variant->flat_width_cm,
-            'flat_length_cm' => $variant->flat_length_cm,
+            'age_recommendation' => $variant->effective_age_recommendation,
+            'flat_width_cm' => $variant->effective_flat_width_cm,
+            'flat_length_cm' => $variant->effective_flat_length_cm,
             'image_url' => $variant->image_url,
         ])->values(),
     ];
 };
 
 Route::get('/products', function (Request $request) use ($transformPublicProduct) {
-    $query = Product::with(['category', 'activeVariants.product'])->latest();
+    $query = Product::with(['category', 'activeVariants.product', 'activeVariants.sizePreset'])->latest();
 
     if ($request->filled('q')) {
         $q = $request->q;
@@ -61,7 +61,7 @@ Route::get('/products', function (Request $request) use ($transformPublicProduct
 });
 
 Route::get('/products/{product}', function (Product $product) use ($transformPublicProduct) {
-    $product->load(['category', 'activeVariants.product']);
+    $product->load(['category', 'activeVariants.product', 'activeVariants.sizePreset']);
 
     return $transformPublicProduct($product);
 });

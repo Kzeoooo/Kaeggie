@@ -14,6 +14,8 @@ class ProductVariant extends Model
 
     protected $fillable = [
         'product_id',
+        'size_preset_id',
+        'custom_specs',
         'name',
         'sku',
         'image_path',
@@ -32,6 +34,8 @@ class ProductVariant extends Model
 
     protected $casts = [
         'product_id' => 'integer',
+        'size_preset_id' => 'integer',
+        'custom_specs' => 'boolean',
         'price' => 'integer',
         'stock' => 'integer',
         'pack_weight_g' => 'integer',
@@ -49,14 +53,81 @@ class ProductVariant extends Model
         return $this->belongsTo(Product::class);
     }
 
+    public function sizePreset(): BelongsTo
+    {
+        return $this->belongsTo(SizePreset::class, 'size_preset_id');
+    }
+
     public function orderItems(): HasMany
     {
         return $this->hasMany(OrderItem::class, 'variant_id');
     }
 
+    private function resolveEffectiveSpec(string $field): mixed
+    {
+        if ($this->custom_specs || ! $this->size_preset_id) {
+            return $this->{$field};
+        }
+
+        $preset = $this->relationLoaded('sizePreset')
+            ? $this->sizePreset
+            : $this->sizePreset()->first();
+
+        return $preset ? $preset->{$field} : $this->{$field};
+    }
+
+    public function getEffectivePackWeightGAttribute(): ?int
+    {
+        $value = $this->resolveEffectiveSpec('pack_weight_g');
+
+        return $value !== null ? (int) $value : null;
+    }
+
+    public function getEffectivePackLengthCmAttribute(): ?int
+    {
+        $value = $this->resolveEffectiveSpec('pack_length_cm');
+
+        return $value !== null ? (int) $value : null;
+    }
+
+    public function getEffectivePackWidthCmAttribute(): ?int
+    {
+        $value = $this->resolveEffectiveSpec('pack_width_cm');
+
+        return $value !== null ? (int) $value : null;
+    }
+
+    public function getEffectivePackHeightCmAttribute(): ?int
+    {
+        $value = $this->resolveEffectiveSpec('pack_height_cm');
+
+        return $value !== null ? (int) $value : null;
+    }
+
+    public function getEffectiveFlatWidthCmAttribute(): ?int
+    {
+        $value = $this->resolveEffectiveSpec('flat_width_cm');
+
+        return $value !== null ? (int) $value : null;
+    }
+
+    public function getEffectiveFlatLengthCmAttribute(): ?int
+    {
+        $value = $this->resolveEffectiveSpec('flat_length_cm');
+
+        return $value !== null ? (int) $value : null;
+    }
+
+    public function getEffectiveAgeRecommendationAttribute(): ?string
+    {
+        $value = $this->resolveEffectiveSpec('age_recommendation');
+
+        return $value !== null ? (string) $value : null;
+    }
+
     public function hasCompleteShippingDimensions(): bool
     {
-        return $this->pack_weight_g !== null && $this->pack_weight_g > 0;
+        return $this->effective_pack_weight_g !== null && $this->effective_pack_weight_g > 0;
     }
 
     public function getImageUrlAttribute(): string

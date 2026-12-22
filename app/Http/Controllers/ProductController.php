@@ -62,8 +62,8 @@ class ProductController extends Controller
 
         $product->load([
             'category',
-            'activeVariants',
-            'variants',
+            'activeVariants.sizePreset',
+            'variants.sizePreset',
             'ratings' => fn ($q) => $q->with('user')->latest(),
         ]);
 
@@ -80,9 +80,9 @@ class ProductController extends Controller
                 'price' => (int) $variant->price,
                 'converted_price' => round($variant->price * $rate, 2),
                 'stock' => (int) $variant->stock,
-                'age_recommendation' => $variant->age_recommendation,
-                'flat_width_cm' => $variant->flat_width_cm,
-                'flat_length_cm' => $variant->flat_length_cm,
+                'age_recommendation' => $variant->effective_age_recommendation,
+                'flat_width_cm' => $variant->effective_flat_width_cm,
+                'flat_length_cm' => $variant->effective_flat_length_cm,
                 'image_url' => $variant->image_url,
             ];
         })->values();

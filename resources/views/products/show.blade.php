@@ -242,7 +242,7 @@
                                             @endif
                                         </div>
                                         <p class="text-xs text-brand-gray mt-0.5">
-                                            {{ $variant->age_recommendation ?: 'Menyusul' }}
+                                            {{ $variant->effective_age_recommendation ?: 'Menyusul' }}
                                         </p>
                                     </button>
                                 @endforeach
@@ -333,14 +333,14 @@
                                             <tr>
                                                 <td class="py-2.5 px-3 font-bold text-brand-ink">{{ $variant->name }}</td>
                                                 <td class="py-2.5 px-3 text-brand-gray tabular-nums">
-                                                    @if($variant->flat_width_cm && $variant->flat_length_cm)
-                                                        {{ $variant->flat_width_cm }} x {{ $variant->flat_length_cm }} cm
+                                                    @if($variant->effective_flat_width_cm && $variant->effective_flat_length_cm)
+                                                        {{ $variant->effective_flat_width_cm }} x {{ $variant->effective_flat_length_cm }} cm
                                                     @else
                                                         Menyusul
                                                     @endif
                                                 </td>
                                                 <td class="py-2.5 px-3 text-brand-gray">
-                                                    {{ $variant->age_recommendation ?: 'Menyusul' }}
+                                                    {{ $variant->effective_age_recommendation ?: 'Menyusul' }}
                                                 </td>
                                             </tr>
                                         @endforeach

@@ -88,9 +88,12 @@ class ShippingService
                 );
             }
 
-            $actualWeightG += (int) $variant->pack_weight_g * $qty;
-            if ((int) $variant->pack_length_cm > 0 && (int) $variant->pack_width_cm > 0 && (int) $variant->pack_height_cm > 0) {
-                $itemVolKg = ((int) $variant->pack_length_cm * (int) $variant->pack_width_cm * (int) $variant->pack_height_cm) / $divisor;
+            $actualWeightG += (int) $variant->effective_pack_weight_g * $qty;
+            $packLength = (int) ($variant->effective_pack_length_cm ?? 0);
+            $packWidth = (int) ($variant->effective_pack_width_cm ?? 0);
+            $packHeight = (int) ($variant->effective_pack_height_cm ?? 0);
+            if ($packLength > 0 && $packWidth > 0 && $packHeight > 0) {
+                $itemVolKg = ($packLength * $packWidth * $packHeight) / $divisor;
                 $volumetricKgTotal += $itemVolKg * $qty;
             }
         }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\Category;
+use App\Models\SizePreset;
 use App\Models\User;
 use App\Models\Order;
 use Illuminate\Http\Request;
@@ -23,14 +24,23 @@ class DashboardController extends Controller
 
         if ($mode === 'admin') {
             // --- DASHBOARD ADMIN ---
+            $incompleteSizePresetsCount = SizePreset::where('is_active', true)
+                ->where(function ($query) {
+                    $query->where('is_provisional', true)
+                        ->orWhereNull('pack_weight_g')
+                        ->orWhere('pack_weight_g', '<=', 0);
+                })
+                ->count();
+
             $data = [
-                'mode'             => $mode,
-                'totalProducts'    => Product::count(),
-                'totalCategories'  => Category::count(),
-                'totalUsers'       => User::count(),
-                'totalOrders'      => Order::count(),
-                'recentProducts'   => Product::with('category')->latest()->take(5)->get(),
-                'recentOrders'     => Order::with('user')->latest()->take(5)->get(),
+                'mode'                       => $mode,
+                'totalProducts'              => Product::count(),
+                'totalCategories'            => Category::count(),
+                'totalUsers'                 => User::count(),
+                'totalOrders'                => Order::count(),
+                'recentProducts'             => Product::with('category')->latest()->take(5)->get(),
+                'recentOrders'               => Order::with('user')->latest()->take(5)->get(),
+                'incompleteSizePresetsCount' => $incompleteSizePresetsCount,
             ];
 
             return view('dashboard', $data);

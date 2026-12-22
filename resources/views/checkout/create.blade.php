@@ -22,10 +22,10 @@
             ])->values()),
             itemsMeta: @js(collect($items)->map(fn ($it) => [
                 'qty' => (int) $it['qty'],
-                'weight_g' => (int) ($it['variant']->pack_weight_g ?? 0),
-                'l' => (int) ($it['variant']->pack_length_cm ?? 0),
-                'w' => (int) ($it['variant']->pack_width_cm ?? 0),
-                'h' => (int) ($it['variant']->pack_height_cm ?? 0),
+                'weight_g' => (int) ($it['variant']->effective_pack_weight_g ?? 0),
+                'l' => (int) ($it['variant']->effective_pack_length_cm ?? 0),
+                'w' => (int) ($it['variant']->effective_pack_width_cm ?? 0),
+                'h' => (int) ($it['variant']->effective_pack_height_cm ?? 0),
             ])->values()),
             divisor: @js((int) $divisor),
             get chargeableKg() {

@@ -14,6 +14,30 @@
         </div>
     </div>
 
+    @if(($incompleteSizePresetsCount ?? 0) > 0)
+        <div class="rounded-2xl border border-amber-300 bg-amber-50 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+            <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z" />
+                    </svg>
+                </div>
+                <div>
+                    <h4 class="font-bold text-amber-900 text-sm sm:text-base">
+                        Data Preset Ukuran Belum Lengkap ({{ $incompleteSizePresetsCount }} preset aktif)
+                    </h4>
+                    <p class="text-sm text-amber-800 mt-0.5">
+                        Masih ada preset ukuran aktif yang berstatus <strong>Sementara</strong> atau berat paketnya <strong>Belum diukur</strong>. Lengkapi agar ongkir JNE akurat.
+                    </p>
+                </div>
+            </div>
+            <a href="{{ route('admin.size-presets.index') }}"
+               class="inline-flex items-center justify-center px-4 py-2.5 rounded-2xl bg-brand-pink-600 text-white text-sm font-semibold hover:bg-brand-ink transition-colors shrink-0">
+                Kelola Ukuran &rarr;
+            </a>
+        </div>
+    @endif
+
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <a href="{{ route('admin.products.index') }}" class="group bg-white border border-brand-gray-light/40 rounded-2xl p-6 hover:shadow-lg hover:border-brand-ink/40 transition-all duration-300">
             <div class="flex items-center justify-between">
