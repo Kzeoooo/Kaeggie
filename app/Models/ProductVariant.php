@@ -61,15 +61,9 @@ class ProductVariant extends Model
 
     public function getImageUrlAttribute(): string
     {
-        if (! empty($this->image_path)) {
-            return Storage::url($this->image_path);
-        }
-
         $product = $this->relationLoaded('product') ? $this->product : $this->product()->first();
-        if ($product && ! empty($product->image)) {
-            return Storage::url($product->image);
-        }
+        $fallback = $product ? $product->image_url : asset('images/brand/logo-stacked-dark.png');
 
-        return asset('images/brand/logo-stacked-dark.png');
+        return Product::resolvePublicImageUrl($this->image_path, $fallback);
     }
 }

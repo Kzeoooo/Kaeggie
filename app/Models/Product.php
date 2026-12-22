@@ -97,12 +97,34 @@ class Product extends Model
         return $variants->count() > 1;
     }
 
-    public function getImageUrlAttribute(): string
+    public static function resolvePublicImageUrl(?string $path, ?string $fallbackUrl = null): string
     {
-        if (! empty($this->image)) {
-            return Storage::url($this->image);
+        $fallback = $fallbackUrl ?? asset('images/brand/logo-stacked-dark.png');
+
+        if (empty($path)) {
+            return $fallback;
         }
 
-        return asset('images/brand/logo-stacked-dark.png');
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
+
+        $normalized = ltrim(str_replace('\\', '/', $path), '/');
+        if (str_starts_with($normalized, 'storage/')) {
+            $normalized = substr($normalized, strlen('storage/'));
+        } elseif (str_starts_with($normalized, 'public/')) {
+            $normalized = substr($normalized, strlen('public/'));
+        }
+
+        if ($normalized === '' || ! Storage::disk('public')->exists($normalized)) {
+            return $fallback;
+        }
+
+        return Storage::disk('public')->url($normalized);
+    }
+
+    public function getImageUrlAttribute(): string
+    {
+        return static::resolvePublicImageUrl($this->image);
     }
 }

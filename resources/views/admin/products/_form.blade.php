@@ -11,7 +11,7 @@
                 'age_recommendation' => $v->age_recommendation,
                 'sort_order' => $v->sort_order,
                 'is_active' => $v->is_active,
-                'existing_image_url' => $v->image_path ? Storage::url($v->image_path) : null,
+                'existing_image_url' => ($v->image_path && Storage::disk('public')->exists($v->image_path)) ? Storage::disk('public')->url($v->image_path) : null,
                 'remove_image' => false,
             ])->values()->all();
         } else {
@@ -41,7 +41,7 @@
                 'age_recommendation' => $row['age_recommendation'] ?? '',
                 'sort_order' => $row['sort_order'] ?? $idx,
                 'is_active' => filter_var($row['is_active'] ?? false, FILTER_VALIDATE_BOOLEAN),
-                'existing_image_url' => $existing && $existing->image_path ? Storage::url($existing->image_path) : null,
+                'existing_image_url' => ($existing && $existing->image_path && Storage::disk('public')->exists($existing->image_path)) ? Storage::disk('public')->url($existing->image_path) : null,
                 'remove_image' => filter_var($row['remove_image'] ?? false, FILTER_VALIDATE_BOOLEAN),
             ];
         })->values()->all();
@@ -82,7 +82,7 @@
         </div>
     </div>
 
-    <div class="lg:col-span-1 space-y-3" x-data="{ previewUrl: @js(!empty($product->image) ? Storage::url($product->image) : null), removeProductImage: false }">
+    <div class="lg:col-span-1 space-y-3" x-data="{ previewUrl: @js(!empty($product->image) && Storage::disk('public')->exists($product->image) ? Storage::disk('public')->url($product->image) : null), removeProductImage: false }">
         <label class="block text-sm font-semibold text-brand-ink">Foto Utama Produk</label>
 
         <div class="relative w-full h-72 bg-stone-50 border-2 border-dashed border-stone-300 rounded-2xl flex flex-col items-center justify-center overflow-hidden hover:bg-brand-surface transition-colors group">

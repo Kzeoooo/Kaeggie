@@ -10,6 +10,7 @@ use App\Models\ProductVariant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProductVariantSchemaTest extends TestCase
@@ -76,6 +77,10 @@ class ProductVariantSchemaTest extends TestCase
 
     public function test_product_accessors_and_variant_image_url_fallback(): void
     {
+        Storage::fake('public');
+        Storage::disk('public')->put('products/main.jpg', 'fake-image');
+        Storage::disk('public')->put('variants/s.jpg', 'fake-image');
+
         $product = Product::factory()->create([
             'image' => 'products/main.jpg',
         ]);
@@ -123,5 +128,14 @@ class ProductVariantSchemaTest extends TestCase
             'image_path' => null,
         ]);
         $this->assertStringContainsString('images/brand/logo-stacked-dark.png', $vNoImg->image_url);
+
+        // Missing file on disk falls back safely instead of returning 404 URL
+        $productMissingFile = Product::factory()->create(['image' => 'products/missing-file.jpg']);
+        $this->assertStringContainsString('images/brand/logo-stacked-dark.png', $productMissingFile->image_url);
+
+        // Path with accidental storage/ prefix does not duplicate /storage/storage/
+        $productWithPrefix = Product::factory()->create(['image' => 'storage/products/main.jpg']);
+        $this->assertStringContainsString('/storage/products/main.jpg', $productWithPrefix->image_url);
+        $this->assertStringNotContainsString('/storage/storage/', $productWithPrefix->image_url);
     }
 }

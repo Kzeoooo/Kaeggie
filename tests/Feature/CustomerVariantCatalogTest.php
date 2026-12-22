@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class CustomerVariantCatalogTest extends TestCase
@@ -14,6 +15,10 @@ class CustomerVariantCatalogTest extends TestCase
 
     public function test_catalog_and_product_detail_display_variants_images_and_menyusul_for_null_xxl(): void
     {
+        Storage::fake('public');
+        Storage::disk('public')->put('products/hugging-main.jpg', 'fake');
+        Storage::disk('public')->put('product-variants/hugging-s.jpg', 'fake');
+
         $category = Category::factory()->create(['name' => 'Bantal Bambu']);
         $product = Product::factory()->create([
             'category_id' => $category->id,
@@ -81,6 +86,10 @@ class CustomerVariantCatalogTest extends TestCase
 
     public function test_public_api_products_includes_active_variants_without_leaking_internal_fields(): void
     {
+        Storage::fake('public');
+        Storage::disk('public')->put('products/secret-path.jpg', 'fake');
+        Storage::disk('public')->put('product-variants/s-photo.jpg', 'fake');
+
         $category = Category::factory()->create(['name' => 'Bantal']);
         $product = Product::factory()->create([
             'category_id' => $category->id,
