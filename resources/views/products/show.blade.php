@@ -22,6 +22,10 @@
                     currency: @js($currency ?? 'IDR'),
                     fallbackImage: @js($product->image_url),
                     qty: 1,
+                    isAdding: false,
+                    justAdded: false,
+                    justAddedTimer: null,
+                    remainingByVariant: {},
                     get selectedVariant() {
                         return this.variants.find(v => v.id === this.selectedId) || this.variants[0] || null;
                     },
@@ -30,6 +34,15 @@
                     },
                     get activeStock() {
                         return this.selectedVariant ? Number(this.selectedVariant.stock) : 0;
+                    },
+                    get maxQty() {
+                        const baseMax = Math.min(99, this.activeStock);
+                        if (!this.selectedVariant) return baseMax;
+                        const rem = this.remainingByVariant[this.selectedVariant.id];
+                        if (rem !== undefined) {
+                            return Math.max(0, Math.min(baseMax, Number(rem)));
+                        }
+                        return baseMax;
                     },
                     get formattedPrice() {
                         if (!this.selectedVariant) {
@@ -42,10 +55,116 @@
                     },
                     selectVariant(id) {
                         this.selectedId = id;
-                        if (this.activeStock > 0 && this.qty > this.activeStock) {
-                            this.qty = this.activeStock;
+                        const limit = this.maxQty;
+                        if (limit > 0 && this.qty > limit) {
+                            this.qty = limit;
                         } else if (this.activeStock > 0 && this.qty < 1) {
                             this.qty = 1;
+                        }
+                    },
+                    async addToCart(event) {
+                        if (this.isAdding) return;
+
+                        const form = event.target;
+                        const formData = new FormData(form);
+                        this.isAdding = true;
+
+                        try {
+                            const response = await fetch(form.action, {
+                                method: 'POST',
+                                headers: {
+                                    'Accept': 'application/json',
+                                    'X-Requested-With': 'XMLHttpRequest',
+                                },
+                                credentials: 'same-origin',
+                                body: formData,
+                            });
+
+                            if (response.status === 401) {
+                                window.Alpine?.store('toast')?.show({
+                                    type: 'error',
+                                    title: 'Silakan login dulu',
+                                    message: 'Masuk ke akun Anda untuk menambahkan produk ke keranjang.',
+                                    actions: [
+                                        { label: 'Login', href: @js(route('login')), primary: true },
+                                        { label: 'Lanjut Belanja', dismiss: true },
+                                    ],
+                                });
+                                return;
+                            }
+
+                            if (response.status === 419) {
+                                window.Alpine?.store('toast')?.show({
+                                    type: 'error',
+                                    title: 'Sesi berakhir',
+                                    message: 'Sesi berakhir, muat ulang halaman',
+                                    actions: [
+                                        { label: 'Muat Ulang', href: window.location.href, primary: true },
+                                    ],
+                                });
+                                return;
+                            }
+
+                            let data = null;
+                            try {
+                                data = await response.json();
+                            } catch (e) {
+                                data = null;
+                            }
+
+                            if (response.status === 422) {
+                                window.Alpine?.store('toast')?.show({
+                                    type: 'error',
+                                    title: 'Tidak dapat ditambahkan',
+                                    message: (data && data.message) ? data.message : 'Permintaan tidak valid.',
+                                });
+                                return;
+                            }
+
+                            if (!response.ok || !data || typeof data.cart_count === 'undefined' || !data.item) {
+                                form.submit();
+                                return;
+                            }
+
+                            const item = data.item;
+                            const remaining = Number(item.remaining_addable ?? 0);
+
+                            if (this.selectedVariant) {
+                                this.remainingByVariant[this.selectedVariant.id] = remaining;
+                            }
+
+                            if (typeof window.updateCartBadges === 'function') {
+                                window.updateCartBadges(data.cart_count);
+                            }
+
+                            window.Alpine?.store('toast')?.show({
+                                type: 'success',
+                                title: 'Ditambahkan ke keranjang',
+                                message: `${item.product_name} - ${item.variant_name} x ${item.qty_added}`,
+                                note: remaining === 0 ? 'Stok varian ini sudah maksimal di keranjang' : '',
+                                image: item.image_url || this.activeImageUrl,
+                                actions: [
+                                    { label: 'Lihat Keranjang', href: data.cart_url || @js(route('cart.index')), primary: true },
+                                    { label: 'Lanjut Belanja', dismiss: true },
+                                ],
+                            });
+
+                            this.qty = 1;
+                            this.justAdded = true;
+                            if (this.justAddedTimer) {
+                                clearTimeout(this.justAddedTimer);
+                            }
+                            this.justAddedTimer = setTimeout(() => {
+                                this.justAdded = false;
+                            }, 1500);
+                        } catch (error) {
+                            window.Alpine?.store('toast')?.show({
+                                type: 'error',
+                                title: 'Koneksi bermasalah',
+                                message: 'Koneksi bermasalah, coba lagi',
+                            });
+                        } finally {
+                            this.isAdding = false;
                         }
                     }
                  }">
@@ -138,7 +257,7 @@
                     <div class="pt-2">
                         @auth
                             <template x-if="selectedVariant && activeStock > 0">
-                                <form action="{{ route('cart.add') }}" method="POST" class="space-y-6">
+                                <form action="{{ route('cart.add') }}" method="POST" @submit.prevent="addToCart($event)" class="space-y-6">
                                     @csrf
                                     <input type="hidden" name="product_id" value="{{ $product->id }}">
                                     <input type="hidden" name="variant_id" :value="selectedVariant.id">
@@ -147,14 +266,33 @@
                                         <label class="block text-sm font-semibold text-brand-ink mb-2 uppercase tracking-wide">Quantity</label>
                                         <div class="flex items-center w-40 border border-brand-gray-light/60 rounded-2xl bg-white overflow-hidden shadow-sm">
                                             <button type="button" @click="qty = Math.max(1, qty - 1)" class="w-12 h-12 flex items-center justify-center text-brand-gray hover:bg-brand-pink-soft hover:text-brand-ink transition-colors font-bold text-xl">-</button>
-                                            <input type="number" name="qty" x-model.number="qty" min="1" :max="Math.min(99, activeStock)" class="w-full h-12 text-center border-none focus:ring-0 text-brand-ink font-bold text-lg appearance-none bg-transparent">
-                                            <button type="button" @click="qty = Math.min(Math.min(99, activeStock), qty + 1)" class="w-12 h-12 flex items-center justify-center text-brand-gray hover:bg-brand-pink-soft hover:text-brand-ink transition-colors font-bold text-xl">+</button>
+                                            <input type="number" name="qty" x-model.number="qty" min="1" :max="Math.max(1, maxQty)" class="w-full h-12 text-center border-none focus:ring-0 text-brand-ink font-bold text-lg appearance-none bg-transparent">
+                                            <button type="button" @click="qty = maxQty > 0 ? Math.min(maxQty, qty + 1) : 1" class="w-12 h-12 flex items-center justify-center text-brand-gray hover:bg-brand-pink-soft hover:text-brand-ink transition-colors font-bold text-xl">+</button>
                                         </div>
                                     </div>
 
-                                    <button type="submit" class="w-full md:w-auto min-w-[200px] bg-brand-pink-600 text-white font-semibold text-lg py-4 px-8 rounded-2xl shadow-xl hover:bg-brand-ink hover:-translate-y-1 transition-all duration-300 flex items-center justify-center gap-3">
-                                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
-                                        Add to Cart
+                                    <button type="submit"
+                                            :disabled="isAdding"
+                                            :class="{ 'opacity-75 cursor-wait': isAdding }"
+                                            class="w-full md:w-auto min-w-[200px] min-h-[44px] bg-brand-pink-600 text-white font-semibold text-lg py-4 px-8 rounded-2xl shadow-xl hover:bg-brand-ink hover:-translate-y-1 transition-all duration-300 motion-reduce:transition-none motion-reduce:hover:translate-y-0 flex items-center justify-center gap-3">
+                                        <template x-if="isAdding">
+                                            <span class="inline-flex items-center gap-2">
+                                                <svg class="w-5 h-5 animate-spin motion-reduce:animate-none" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                                                </svg>
+                                                <span>Menambahkan…</span>
+                                            </span>
+                                        </template>
+                                        <template x-if="!isAdding && justAdded">
+                                            <span>✓ Ditambahkan</span>
+                                        </template>
+                                        <template x-if="!isAdding && !justAdded">
+                                            <span class="inline-flex items-center gap-3">
+                                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+                                                <span>Add to Cart</span>
+                                            </span>
+                                        </template>
                                     </button>
                                 </form>
                             </template>

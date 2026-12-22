@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ProductVariant;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 class CartController extends Controller
 {
@@ -41,22 +42,40 @@ class CartController extends Controller
     {
         $request->session()->forget('cart');
 
-        $request->validate([
+        $validator = Validator::make($request->all(), [
             'variant_id' => 'required|integer|exists:product_variants,id',
             'qty' => 'nullable|integer|min:1|max:99',
         ], [
             'qty.max' => 'Jumlah maksimal per varian adalah 99.',
         ]);
 
+        if ($validator->fails()) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => $validator->errors()->first(),
+                ], 422);
+            }
+
+            return redirect()->back()->withErrors($validator)->withInput();
+        }
+
+        $errorResponse = function (string $message) use ($request) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 422);
+            }
+
+            return redirect()->back()->withErrors($message);
+        };
+
         $variantId = (int) $request->variant_id;
         $variant = ProductVariant::with('product')->findOrFail($variantId);
 
         if (! $variant->is_active || ! $variant->product) {
-            return redirect()->back()->withErrors('Varian produk yang dipilih tidak tersedia.');
+            return $errorResponse('Varian produk yang dipilih tidak tersedia.');
         }
 
         if ((int) $variant->stock <= 0) {
-            return redirect()->back()->withErrors(
+            return $errorResponse(
                 'Stok "' . $variant->product->name . ' - ' . $variant->name . '" sedang habis.'
             );
         }
@@ -66,17 +85,43 @@ class CartController extends Controller
         $newQty = ((int) ($cart[$variantId] ?? 0)) + $qty;
 
         if ($newQty > 99) {
-            return redirect()->back()->withErrors('Jumlah maksimal per varian di keranjang adalah 99.');
+            return $errorResponse('Jumlah maksimal per varian di keranjang adalah 99.');
         }
 
         if ($newQty > (int) $variant->stock) {
-            return redirect()->back()->withErrors('Jumlah melebihi stok tersedia (' . $variant->stock . ').');
+            return $errorResponse('Jumlah melebihi stok tersedia (' . $variant->stock . ').');
         }
 
         $cart[$variantId] = $newQty;
         $request->session()->put(self::SESSION_KEY, $cart);
 
-        return redirect()->back()->with('success', 'Product added to cart');
+        $cartCount = array_sum(array_map('intval', $cart));
+        $remainingAddable = max(0, (int) $variant->stock - $newQty);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Ditambahkan ke keranjang',
+                'cart_count' => $cartCount,
+                'cart_url' => route('cart.index'),
+                'item' => [
+                    'product_name' => $variant->product->name,
+                    'variant_name' => $variant->name,
+                    'qty_added' => $qty,
+                    'qty_in_cart' => $newQty,
+                    'remaining_addable' => $remainingAddable,
+                    'image_url' => $variant->image_url,
+                ],
+            ]);
+        }
+
+        return redirect()->back()->with('cart_added', [
+            'product_name' => $variant->product->name,
+            'variant_name' => $variant->name,
+            'qty_added' => $qty,
+            'qty_in_cart' => $newQty,
+            'image_url' => $variant->image_url,
+            'cart_count' => $cartCount,
+        ]);
     }
 
     public function update(Request $request)

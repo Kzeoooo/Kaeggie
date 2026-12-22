@@ -63,7 +63,9 @@ require __DIR__ . '/auth.php';
 // Cart, checkout, user orders
 Route::middleware('auth')->group(function () {
     Route::get('cart', [CartController::class, 'index'])->name('cart.index');
-    Route::post('cart/add', [CartController::class, 'add'])->name('cart.add');
+    Route::post('cart/add', [CartController::class, 'add'])
+        ->middleware('throttle:60,1')
+        ->name('cart.add');
     Route::post('cart/update', [CartController::class, 'update'])->name('cart.update');
     Route::post('cart/remove', [CartController::class, 'remove'])->name('cart.remove');
 

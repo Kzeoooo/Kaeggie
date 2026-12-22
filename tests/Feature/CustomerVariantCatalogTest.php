@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -134,5 +135,34 @@ class CustomerVariantCatalogTest extends TestCase
         $this->assertArrayNotHasKey('pack_length_cm', $item['variants'][0]);
         $this->assertArrayNotHasKey('sku', $item['variants'][0]);
         $this->assertArrayNotHasKey('image_path', $item['variants'][0]);
+    }
+
+    public function test_product_detail_renders_ajax_add_to_cart_handler_and_progressive_enhancement_attributes(): void
+    {
+        $user = User::factory()->create();
+        $category = Category::factory()->create(['name' => 'Bantal']);
+        $product = Product::factory()->create([
+            'category_id' => $category->id,
+            'name' => 'Hugging Pillow Ajax',
+            'slug' => 'hugging-pillow-ajax',
+        ]);
+
+        ProductVariant::factory()->create([
+            'product_id' => $product->id,
+            'name' => 'M',
+            'price' => 190000,
+            'stock' => 5,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('products.show', $product->slug))
+            ->assertOk()
+            ->assertSee('action="' . route('cart.add') . '"', false)
+            ->assertSee('method="POST"', false)
+            ->assertSee('@submit.prevent="addToCart($event)"', false)
+            ->assertSee('async addToCart(event)', false)
+            ->assertSee('data-cart-count', false)
+            ->assertSee('id="kaeggie-toast-region"', false);
     }
 }

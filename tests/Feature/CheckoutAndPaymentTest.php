@@ -1204,4 +1204,133 @@ class CheckoutAndPaymentTest extends TestCase
         $this->assertSame(3, $variantA->fresh()->stock);
         $this->assertSame(4, $variantB->fresh()->stock);
     }
+
+    public function test_cart_add_json_returns_expected_payload_and_updates_quantities(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->createSampleProduct(stock: 5);
+        $variant = $product->variants->firstOrFail();
+
+        $firstResponse = $this->actingAs($user)
+            ->postJson('/cart/add', ['variant_id' => $variant->id, 'qty' => 2]);
+
+        $firstResponse->assertOk()
+            ->assertJson([
+                'message' => 'Ditambahkan ke keranjang',
+                'cart_count' => 2,
+                'cart_url' => route('cart.index'),
+                'item' => [
+                    'product_name' => 'Magic Pillow',
+                    'variant_name' => 'M',
+                    'qty_added' => 2,
+                    'qty_in_cart' => 2,
+                    'remaining_addable' => 3,
+                    'image_url' => $variant->image_url,
+                ],
+            ]);
+
+        $secondResponse = $this->actingAs($user)
+            ->postJson('/cart/add', ['variant_id' => $variant->id, 'qty' => 2]);
+
+        $secondResponse->assertOk()
+            ->assertJson([
+                'message' => 'Ditambahkan ke keranjang',
+                'cart_count' => 4,
+                'cart_url' => route('cart.index'),
+                'item' => [
+                    'product_name' => 'Magic Pillow',
+                    'variant_name' => 'M',
+                    'qty_added' => 2,
+                    'qty_in_cart' => 4,
+                    'remaining_addable' => 1,
+                    'image_url' => $variant->image_url,
+                ],
+            ]);
+    }
+
+    public function test_cart_add_json_rejects_insufficient_stock_exceeding_99_and_inactive_variant(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->createSampleProduct(stock: 3);
+        $variant = $product->variants->firstOrFail();
+
+        $this->actingAs($user)
+            ->withSession(['cart_v2' => [$variant->id => 2]])
+            ->postJson('/cart/add', ['variant_id' => $variant->id, 'qty' => 2])
+            ->assertStatus(422)
+            ->assertJson(['message' => 'Jumlah melebihi stok tersedia (3).']);
+
+        $this->assertSame(2, session('cart_v2.' . $variant->id));
+
+        $largeVariant = ProductVariant::factory()->create([
+            'product_id' => $product->id,
+            'name' => 'XL',
+            'price' => 300000,
+            'stock' => 150,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($user)
+            ->withSession(['cart_v2' => [$largeVariant->id => 98]])
+            ->postJson('/cart/add', ['variant_id' => $largeVariant->id, 'qty' => 2])
+            ->assertStatus(422)
+            ->assertJson(['message' => 'Jumlah maksimal per varian di keranjang adalah 99.']);
+
+        $this->assertSame(98, session('cart_v2.' . $largeVariant->id));
+
+        $inactiveVariant = ProductVariant::factory()->create([
+            'product_id' => $product->id,
+            'name' => 'XXL',
+            'price' => 350000,
+            'stock' => 5,
+            'is_active' => false,
+        ]);
+
+        $this->actingAs($user)
+            ->postJson('/cart/add', ['variant_id' => $inactiveVariant->id, 'qty' => 1])
+            ->assertStatus(422)
+            ->assertJson(['message' => 'Varian produk yang dipilih tidak tersedia.']);
+    }
+
+    public function test_cart_add_json_returns_401_for_guest_and_non_json_flashes_cart_added(): void
+    {
+        $product = $this->createSampleProduct(stock: 5);
+        $variant = $product->variants->firstOrFail();
+
+        $this->postJson('/cart/add', ['variant_id' => $variant->id, 'qty' => 1])
+            ->assertStatus(401);
+
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)
+            ->from(route('products.show', $product->slug))
+            ->post('/cart/add', ['variant_id' => $variant->id, 'qty' => 2]);
+
+        $response->assertRedirect(route('products.show', $product->slug));
+        $response->assertSessionHas('cart_added', [
+            'product_name' => 'Magic Pillow',
+            'variant_name' => 'M',
+            'qty_added' => 2,
+            'qty_in_cart' => 2,
+            'image_url' => $variant->image_url,
+            'cart_count' => 2,
+        ]);
+    }
+
+    public function test_layout_renders_toast_region_and_non_json_cart_added_flash(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->createSampleProduct(stock: 5);
+        $variant = $product->variants->firstOrFail();
+
+        $this->actingAs($user)
+            ->followingRedirects()
+            ->from(route('products.show', $product->slug))
+            ->post('/cart/add', ['variant_id' => $variant->id, 'qty' => 2])
+            ->assertOk()
+            ->assertSee('id="kaeggie-toast-region"', false)
+            ->assertSee('data-cart-count', false)
+            ->assertSee('data-cart-added-flash=', false)
+            ->assertSee('Magic Pillow', false);
+    }
 }
