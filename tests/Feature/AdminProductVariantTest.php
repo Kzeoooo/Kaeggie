@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\SizePreset;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -266,5 +267,128 @@ class AdminProductVariantTest extends TestCase
         $response->assertSessionHasErrors(['image', 'variants.0.image']);
         $this->assertSame('Ukuran foto maksimal 5 MB.', session('errors')->first('image'));
         $this->assertSame('Ukuran foto maksimal 5 MB.', session('errors')->first('variants.0.image'));
+    }
+
+    public function test_admin_can_create_and_edit_product_using_size_presets_and_manual_mode(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $category = Category::factory()->create();
+        $presetS = SizePreset::where('code', 'S')->firstOrFail();
+        $presetM = SizePreset::where('code', 'M')->firstOrFail();
+
+        // Create with presets S and M (only size_preset_id, price, stock, is_active)
+        $this->actingAs($admin)
+            ->post('/admin/products', [
+                'name' => 'Pillow Preset',
+                'category_id' => $category->id,
+                'variants' => [
+                    [
+                        'size_preset_id' => $presetS->id,
+                        'price' => 150000,
+                        'stock' => 10,
+                        'is_active' => 1,
+                    ],
+                    [
+                        'size_preset_id' => $presetM->id,
+                        'price' => 190000,
+                        'stock' => 8,
+                        'is_active' => 1,
+                    ],
+                ],
+            ])
+            ->assertRedirect('/admin/products');
+
+        $product = Product::where('name', 'Pillow Preset')->firstOrFail();
+        $variantS = $product->variants()->where('name', 'S')->firstOrFail();
+        $variantM = $product->variants()->where('name', 'M')->firstOrFail();
+
+        $this->assertSame($presetS->id, $variantS->size_preset_id);
+        $this->assertFalse($variantS->custom_specs);
+        $this->assertSame(400, $variantS->effective_pack_weight_g);
+        $this->assertSame('Newborn - 1 tahun', $variantS->effective_age_recommendation);
+
+        $this->assertSame($presetM->id, $variantM->size_preset_id);
+        $this->assertFalse($variantM->custom_specs);
+        $this->assertSame(650, $variantM->effective_pack_weight_g);
+        $this->assertSame('1 - 2 tahun', $variantM->effective_age_recommendation);
+
+        // Duplicate preset in the same product is rejected
+        $this->actingAs($admin)
+            ->post('/admin/products', [
+                'name' => 'Pillow Dup',
+                'category_id' => $category->id,
+                'variants' => [
+                    ['size_preset_id' => $presetS->id, 'price' => 150000, 'stock' => 5, 'is_active' => 1],
+                    ['size_preset_id' => $presetS->id, 'price' => 160000, 'stock' => 5, 'is_active' => 1],
+                ],
+            ])
+            ->assertSessionHasErrors('variants.1.size_preset_id');
+
+        // Active variant with preset that has no weight is rejected
+        $emptyPreset = SizePreset::create([
+            'code' => 'NO-WEIGHT',
+            'name' => 'No Weight',
+            'pack_weight_g' => null,
+            'is_provisional' => true,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->post('/admin/products', [
+                'name' => 'Pillow No Weight',
+                'category_id' => $category->id,
+                'variants' => [
+                    ['size_preset_id' => $emptyPreset->id, 'price' => 150000, 'stock' => 5, 'is_active' => 1],
+                ],
+            ])
+            ->assertSessionHasErrors('variants.0.size_preset_id');
+
+        // Edit: keep preset S, switch M or add manual variant, verify edit form loads both cleanly
+        $this->actingAs($admin)
+            ->put('/admin/products/' . $product->id, [
+                'name' => 'Pillow Preset Updated',
+                'category_id' => $category->id,
+                'variants' => [
+                    [
+                        'id' => $variantS->id,
+                        'size_preset_id' => $presetS->id,
+                        'price' => 155000,
+                        'stock' => 12,
+                        'is_active' => 1,
+                    ],
+                    [
+                        'id' => $variantM->id,
+                        'size_preset_id' => null,
+                        'custom_specs' => 1,
+                        'name' => 'Custom M',
+                        'price' => 205000,
+                        'stock' => 6,
+                        'pack_weight_g' => 720,
+                        'age_recommendation' => 'Custom 1-3 thn',
+                        'is_active' => 1,
+                    ],
+                ],
+            ])
+            ->assertRedirect('/admin/products');
+
+        $variantS->refresh();
+        $variantM->refresh();
+
+        $this->assertSame($presetS->id, $variantS->size_preset_id);
+        $this->assertFalse($variantS->custom_specs);
+        $this->assertSame(155000, $variantS->price);
+
+        $this->assertNull($variantM->size_preset_id);
+        $this->assertTrue($variantM->custom_specs);
+        $this->assertSame('Custom M', $variantM->name);
+        $this->assertSame(720, $variantM->effective_pack_weight_g);
+        $this->assertSame('Custom 1-3 thn', $variantM->effective_age_recommendation);
+
+        $this->actingAs($admin)
+            ->get('/admin/products/' . $product->id . '/edit')
+            ->assertOk()
+            ->assertSee('Lainnya (isi manual)')
+            ->assertSee('Atur di menu Ukuran')
+            ->assertSee('Custom M');
     }
 }

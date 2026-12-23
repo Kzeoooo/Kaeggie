@@ -162,5 +162,35 @@ class AdminManagementTest extends TestCase
             ->assertRedirect('/admin/orders/' . $order->id);
 
         $this->assertSame('processing', $order->fresh()->status);
+
+        $unpaidOrder = Order::create([
+            'user_id' => $customer->id,
+            'number' => 'ORDADM002',
+            'total' => 190000,
+            'status' => 'pending',
+            'payment_method' => 'bca_va',
+            'payment_status' => 'pending',
+            'recipient_name' => 'Ibu Sari',
+            'address' => 'Bandung',
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/admin/orders')
+            ->assertOk()
+            ->assertSee('Sudah Dibayar')
+            ->assertSee('Belum Dibayar')
+            ->assertSee('Rp 250.000');
+
+        $this->actingAs($admin)
+            ->get('/admin/orders?payment_status=paid')
+            ->assertOk()
+            ->assertSee('#' . $order->id)
+            ->assertDontSee('#' . $unpaidOrder->id);
+
+        $this->actingAs($admin)
+            ->get('/admin/orders/' . $order->id)
+            ->assertOk()
+            ->assertSee('Sudah Dibayar (Paid)')
+            ->assertSee('qris');
     }
 }

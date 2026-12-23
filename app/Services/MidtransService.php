@@ -25,7 +25,7 @@ class MidtransService
 
     public function __construct()
     {
-        $serverKey = (string) config('services.midtrans.server_key', '');
+        $serverKey = trim((string) config('services.midtrans.server_key', ''));
 
         Config::$serverKey = $serverKey;
         Config::$isProduction = (bool) config('services.midtrans.is_production', false);
@@ -47,7 +47,7 @@ class MidtransService
      */
     public function charge(Order $order, string $method): array
     {
-        $serverKey = (string) config('services.midtrans.server_key', '');
+        $serverKey = trim((string) config('services.midtrans.server_key', ''));
         if ($serverKey === '' || $serverKey === 'TEMPEL_SERVER_KEY_DI_SINI') {
             throw new RuntimeException('MIDTRANS_SERVER_KEY di file .env belum diisi dengan Server Key Midtrans Sandbox yang valid.');
         }
@@ -180,7 +180,7 @@ class MidtransService
         $statusCode = (string) ($payload['status_code'] ?? '');
         $grossAmount = (string) ($payload['gross_amount'] ?? '');
         $signatureKey = (string) ($payload['signature_key'] ?? '');
-        $serverKey = (string) config('services.midtrans.server_key', '');
+        $serverKey = trim((string) config('services.midtrans.server_key', ''));
 
         if ($orderId === '' || $statusCode === '' || $grossAmount === '' || $signatureKey === '' || $serverKey === '') {
             return false;
@@ -198,7 +198,7 @@ class MidtransService
      */
     public function checkTransactionStatus(string $orderId): array
     {
-        $serverKey = (string) config('services.midtrans.server_key', '');
+        $serverKey = trim((string) config('services.midtrans.server_key', ''));
         if ($serverKey === '' || $serverKey === 'TEMPEL_SERVER_KEY_DI_SINI') {
             throw new RuntimeException('MIDTRANS_SERVER_KEY di file .env belum diisi dengan Server Key Midtrans Sandbox yang valid.');
         }
@@ -213,7 +213,7 @@ class MidtransService
      */
     public function cancelTransaction(string $orderId): void
     {
-        $serverKey = (string) config('services.midtrans.server_key', '');
+        $serverKey = trim((string) config('services.midtrans.server_key', ''));
         if ($serverKey === '' || $serverKey === 'TEMPEL_SERVER_KEY_DI_SINI') {
             return;
         }

@@ -16,14 +16,18 @@ class OrderController extends Controller
             $query->where('status', $request->status);
         }
 
-        $orders = $query->paginate(15)->appends($request->only('status'));
+        if ($request->filled('payment_status')) {
+            $query->where('payment_status', $request->payment_status);
+        }
+
+        $orders = $query->paginate(15)->appends($request->only('status', 'payment_status'));
 
         return view('admin.orders.index', compact('orders'));
     }
 
     public function show(Order $order)
     {
-        $order->load(['user', 'items.product']);
+        $order->load(['user', 'items.product', 'items.variant']);
         return view('admin.orders.show', compact('order'));
     }
 

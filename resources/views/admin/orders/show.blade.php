@@ -19,10 +19,23 @@
                     'cancelled' => 'bg-red-100 text-red-800 border-red-200',
                 ];
                 $statusBadge = $statusColors[$order->status] ?? 'bg-gray-100 text-gray-800';
+
+                $paymentStatusMap = [
+                    'paid' => ['label' => 'Sudah Dibayar (Paid)', 'class' => 'bg-green-100 text-green-800 border-green-200'],
+                    'pending' => ['label' => 'Belum Dibayar (Pending)', 'class' => 'bg-amber-100 text-amber-800 border-amber-200'],
+                    'failed' => ['label' => 'Pembayaran Gagal', 'class' => 'bg-red-100 text-red-800 border-red-200'],
+                    'expired' => ['label' => 'Pembayaran Kedaluwarsa', 'class' => 'bg-stone-100 text-stone-700 border-stone-200'],
+                ];
+                $paymentBadge = $paymentStatusMap[$order->payment_status] ?? ['label' => ucfirst((string) $order->payment_status), 'class' => 'bg-gray-100 text-gray-800 border-gray-200'];
             @endphp
-            <div class="px-4 py-2 rounded-xl border {{ $statusBadge }} font-bold uppercase tracking-wider text-sm flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-current animate-pulse"></span>
-                {{ $order->status }}
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="px-4 py-2 rounded-xl border {{ $paymentBadge['class'] }} font-bold text-sm">
+                    {{ $paymentBadge['label'] }}
+                </div>
+                <div class="px-4 py-2 rounded-xl border {{ $statusBadge }} font-bold uppercase tracking-wider text-sm flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-current animate-pulse"></span>
+                    {{ $order->status }}
+                </div>
             </div>
         </div>
     </x-slot>
@@ -131,6 +144,30 @@
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                             </button>
                         </form>
+                    </div>
+
+                    <div class="bg-white border border-brand-gray-light/40 rounded-3xl p-6 shadow-sm">
+                        <h4 class="font-bold text-brand-gray uppercase text-xs tracking-wider mb-4 border-b border-gray-100 pb-2">Payment Info</h4>
+                        <div class="space-y-3 text-sm">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-brand-gray">Status Pembayaran</span>
+                                <span class="px-2.5 py-1 rounded-full text-xs font-bold border {{ $paymentBadge['class'] }}">
+                                    {{ $paymentBadge['label'] }}
+                                </span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-brand-gray">Metode</span>
+                                <span class="font-semibold text-brand-ink uppercase">{{ $order->payment_method ? str_replace('_', ' ', $order->payment_method) : '-' }}</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-brand-gray">Referensi</span>
+                                <span class="font-mono text-xs text-brand-ink">{{ $order->payment_reference ?? '-' }}</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-brand-gray">Waktu Bayar</span>
+                                <span class="font-medium text-brand-ink">{{ $order->paid_at ? $order->paid_at->format('d M Y H:i') : '-' }}</span>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="bg-white border border-brand-gray-light/40 rounded-3xl p-6 shadow-sm">

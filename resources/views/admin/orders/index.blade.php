@@ -17,7 +17,19 @@
                     <p class="text-brand-gray text-sm">Monitor and manage all customer orders.</p>
                 </div>
 
-                <form method="GET" class="flex gap-3 w-full md:w-auto">
+                <form method="GET" class="flex flex-wrap gap-3 w-full md:w-auto">
+                    <div class="relative">
+                        <select name="payment_status" class="appearance-none pl-4 pr-10 py-3 rounded-xl border-brand-gray-light/60 bg-gray-50 focus:bg-white focus:ring-brand-pink focus:border-brand-pink font-medium text-brand-ink cursor-pointer transition-colors">
+                            <option value="">-- Semua Pembayaran --</option>
+                            <option value="paid" {{ request('payment_status') == 'paid' ? 'selected' : '' }}>Sudah Dibayar (Paid)</option>
+                            <option value="pending" {{ request('payment_status') == 'pending' ? 'selected' : '' }}>Belum Dibayar (Pending)</option>
+                            <option value="failed" {{ request('payment_status') == 'failed' ? 'selected' : '' }}>Gagal (Failed)</option>
+                            <option value="expired" {{ request('payment_status') == 'expired' ? 'selected' : '' }}>Kedaluwarsa (Expired)</option>
+                        </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-brand-gray">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </div>
+                    </div>
                     <div class="relative">
                         <select name="status" class="appearance-none pl-4 pr-10 py-3 rounded-xl border-brand-gray-light/60 bg-gray-50 focus:bg-white focus:ring-brand-pink focus:border-brand-pink font-medium text-brand-ink cursor-pointer transition-colors">
                             <option value="">-- All Status --</option>
@@ -44,7 +56,9 @@
                             <tr class="bg-gray-50 border-b border-brand-gray-light/40 text-brand-ink uppercase text-xs tracking-wider">
                                 <th class="px-8 py-5 font-bold">Order ID</th>
                                 <th class="px-6 py-5 font-bold">Customer</th>
-                                <th class="px-6 py-5 font-bold">Status</th>
+                                <th class="px-6 py-5 font-bold">Total</th>
+                                <th class="px-6 py-5 font-bold">Pembayaran</th>
+                                <th class="px-6 py-5 font-bold">Status Pesanan</th>
                                 <th class="px-6 py-5 font-bold">Date</th>
                                 <th class="px-6 py-5 font-bold text-center">Action</th>
                             </tr>
@@ -58,6 +72,28 @@
                                     <td class="px-6 py-5">
                                         <div class="font-bold text-brand-ink">{{ $order->user->name }}</div>
                                         <div class="text-xs text-brand-gray">{{ $order->user->email }}</div>
+                                    </td>
+                                    <td class="px-6 py-5 font-bold text-brand-ink tabular-nums whitespace-nowrap">
+                                        Rp {{ number_format($order->total, 0, ',', '.') }}
+                                    </td>
+                                    <td class="px-6 py-5">
+                                        @php
+                                            $paymentStatusMap = [
+                                                'paid' => ['label' => 'Sudah Dibayar', 'class' => 'bg-green-100 text-green-800 border-green-200'],
+                                                'pending' => ['label' => 'Belum Dibayar', 'class' => 'bg-amber-100 text-amber-800 border-amber-200'],
+                                                'failed' => ['label' => 'Gagal', 'class' => 'bg-red-100 text-red-700 border-red-200'],
+                                                'expired' => ['label' => 'Kedaluwarsa', 'class' => 'bg-stone-100 text-stone-700 border-stone-200'],
+                                            ];
+                                            $payInfo = $paymentStatusMap[$order->payment_status] ?? ['label' => ucfirst((string) $order->payment_status), 'class' => 'bg-gray-100 text-gray-700 border-gray-200'];
+                                        @endphp
+                                        <div class="flex flex-col items-start gap-1">
+                                            <span class="px-3 py-1 rounded-full text-xs font-bold border {{ $payInfo['class'] }}">
+                                                {{ $payInfo['label'] }}
+                                            </span>
+                                            @if($order->payment_method)
+                                                <span class="text-[11px] font-medium text-brand-gray uppercase">{{ str_replace('_', ' ', $order->payment_method) }}</span>
+                                            @endif
+                                        </div>
                                     </td>
                                     <td class="px-6 py-5">
                                         @php
@@ -88,7 +124,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="px-6 py-12 text-center text-gray-500">
+                                    <td colspan="7" class="px-6 py-12 text-center text-gray-500">
                                         <div class="flex flex-col items-center justify-center">
                                             <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
                                                 <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>

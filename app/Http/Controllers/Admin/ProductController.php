@@ -7,6 +7,7 @@ use App\Http\Requests\ProductRequest;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\SizePreset;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -37,8 +38,12 @@ class ProductController extends Controller
     public function create()
     {
         $categories = Category::orderBy('name')->get();
+        $sizePresets = SizePreset::where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
 
-        return view('admin.products.create', compact('categories'));
+        return view('admin.products.create', compact('categories', 'sizePresets'));
     }
 
     public function store(ProductRequest $request)
@@ -70,10 +75,20 @@ class ProductController extends Controller
 
     public function edit(Product $product)
     {
-        $product->load('variants');
+        $product->load(['variants.sizePreset']);
         $categories = Category::orderBy('name')->get();
+        $usedPresetIds = $product->variants->pluck('size_preset_id')->filter()->all();
+        $sizePresets = SizePreset::where(function ($query) use ($usedPresetIds) {
+            $query->where('is_active', true);
+            if (! empty($usedPresetIds)) {
+                $query->orWhereIn('id', $usedPresetIds);
+            }
+        })
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
 
-        return view('admin.products.edit', compact('product', 'categories'));
+        return view('admin.products.edit', compact('product', 'categories', 'sizePresets'));
     }
 
     public function update(ProductRequest $request, Product $product)
@@ -167,22 +182,48 @@ class ProductController extends Controller
                 $imagePath = $this->storeCompressedImage($request->file("variants.{$index}.image"), 'product-variants');
             }
 
-            $payload = [
-                'name' => trim((string) $row['name']),
-                'sku' => ! empty($row['sku']) ? trim((string) $row['sku']) : null,
-                'image_path' => $imagePath,
-                'price' => (int) $row['price'],
-                'stock' => (int) $row['stock'],
-                'pack_weight_g' => isset($row['pack_weight_g']) && $row['pack_weight_g'] !== '' ? (int) $row['pack_weight_g'] : null,
-                'pack_length_cm' => isset($row['pack_length_cm']) && $row['pack_length_cm'] !== '' ? (int) $row['pack_length_cm'] : null,
-                'pack_width_cm' => isset($row['pack_width_cm']) && $row['pack_width_cm'] !== '' ? (int) $row['pack_width_cm'] : null,
-                'pack_height_cm' => isset($row['pack_height_cm']) && $row['pack_height_cm'] !== '' ? (int) $row['pack_height_cm'] : null,
-                'flat_width_cm' => isset($row['flat_width_cm']) && $row['flat_width_cm'] !== '' ? (int) $row['flat_width_cm'] : null,
-                'flat_length_cm' => isset($row['flat_length_cm']) && $row['flat_length_cm'] !== '' ? (int) $row['flat_length_cm'] : null,
-                'age_recommendation' => ! empty($row['age_recommendation']) ? trim((string) $row['age_recommendation']) : null,
-                'sort_order' => isset($row['sort_order']) && $row['sort_order'] !== '' ? (int) $row['sort_order'] : $index,
-                'is_active' => filter_var($row['is_active'] ?? false, FILTER_VALIDATE_BOOLEAN),
-            ];
+            $presetId = ! empty($row['size_preset_id']) ? (int) $row['size_preset_id'] : null;
+            $preset = $presetId ? SizePreset::find($presetId) : null;
+
+            if ($preset) {
+                $payload = [
+                    'size_preset_id' => $preset->id,
+                    'custom_specs' => false,
+                    'name' => $preset->code,
+                    'sku' => ! empty($row['sku']) ? trim((string) $row['sku']) : null,
+                    'image_path' => $imagePath,
+                    'price' => (int) $row['price'],
+                    'stock' => (int) $row['stock'],
+                    'pack_weight_g' => null,
+                    'pack_length_cm' => null,
+                    'pack_width_cm' => null,
+                    'pack_height_cm' => null,
+                    'flat_width_cm' => null,
+                    'flat_length_cm' => null,
+                    'age_recommendation' => null,
+                    'sort_order' => isset($row['sort_order']) && $row['sort_order'] !== '' ? (int) $row['sort_order'] : $index,
+                    'is_active' => filter_var($row['is_active'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                ];
+            } else {
+                $payload = [
+                    'size_preset_id' => null,
+                    'custom_specs' => true,
+                    'name' => trim((string) ($row['name'] ?? '')),
+                    'sku' => ! empty($row['sku']) ? trim((string) $row['sku']) : null,
+                    'image_path' => $imagePath,
+                    'price' => (int) $row['price'],
+                    'stock' => (int) $row['stock'],
+                    'pack_weight_g' => isset($row['pack_weight_g']) && $row['pack_weight_g'] !== '' ? (int) $row['pack_weight_g'] : null,
+                    'pack_length_cm' => isset($row['pack_length_cm']) && $row['pack_length_cm'] !== '' ? (int) $row['pack_length_cm'] : null,
+                    'pack_width_cm' => isset($row['pack_width_cm']) && $row['pack_width_cm'] !== '' ? (int) $row['pack_width_cm'] : null,
+                    'pack_height_cm' => isset($row['pack_height_cm']) && $row['pack_height_cm'] !== '' ? (int) $row['pack_height_cm'] : null,
+                    'flat_width_cm' => isset($row['flat_width_cm']) && $row['flat_width_cm'] !== '' ? (int) $row['flat_width_cm'] : null,
+                    'flat_length_cm' => isset($row['flat_length_cm']) && $row['flat_length_cm'] !== '' ? (int) $row['flat_length_cm'] : null,
+                    'age_recommendation' => ! empty($row['age_recommendation']) ? trim((string) $row['age_recommendation']) : null,
+                    'sort_order' => isset($row['sort_order']) && $row['sort_order'] !== '' ? (int) $row['sort_order'] : $index,
+                    'is_active' => filter_var($row['is_active'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                ];
+            }
 
             if ($existing) {
                 $existing->update($payload);

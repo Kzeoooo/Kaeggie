@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\SizePreset;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Validator;
@@ -24,7 +25,9 @@ class ProductRequest extends FormRequest
 
             'variants' => ['required', 'array', 'min:1'],
             'variants.*.id' => ['nullable', 'integer'],
-            'variants.*.name' => ['required', 'string', 'max:100'],
+            'variants.*.size_preset_id' => ['nullable', 'integer', 'exists:size_presets,id'],
+            'variants.*.custom_specs' => ['nullable', 'boolean'],
+            'variants.*.name' => ['required_without:variants.*.size_preset_id', 'nullable', 'string', 'max:100'],
             'variants.*.sku' => ['nullable', 'string', 'max:100'],
             'variants.*.price' => ['required', 'integer', 'min:0'],
             'variants.*.stock' => ['required', 'integer', 'min:0'],
@@ -71,7 +74,19 @@ class ProductRequest extends FormRequest
                     return;
                 }
 
+                $presetIds = collect($variants)
+                    ->pluck('size_preset_id')
+                    ->filter(fn ($id) => $id !== null && $id !== '')
+                    ->map(fn ($id) => (int) $id)
+                    ->unique()
+                    ->values()
+                    ->all();
+                $presetsById = ! empty($presetIds)
+                    ? SizePreset::whereIn('id', $presetIds)->get()->keyBy('id')
+                    : collect();
+
                 $seenNames = [];
+                $seenPresetIds = [];
                 foreach ($variants as $index => $variant) {
                     $variantFile = $this->file("variants.{$index}.image");
                     if ($variantFile && ! $variantFile->isValid()) {
@@ -81,7 +96,23 @@ class ProductRequest extends FormRequest
                             'error_message' => $variantFile->getErrorMessage(),
                         ]);
                     }
-                    $rawName = trim((string) ($variant['name'] ?? ''));
+
+                    $presetId = ! empty($variant['size_preset_id']) ? (int) $variant['size_preset_id'] : null;
+                    $preset = $presetId ? $presetsById->get($presetId) : null;
+
+                    if ($presetId !== null) {
+                        if (isset($seenPresetIds[$presetId])) {
+                            $validator->errors()->add(
+                                "variants.{$index}.size_preset_id",
+                                'Ukuran preset tidak boleh duplikat dalam satu produk.'
+                            );
+                        }
+                        $seenPresetIds[$presetId] = true;
+                    }
+
+                    $rawName = $preset
+                        ? trim((string) $preset->code)
+                        : trim((string) ($variant['name'] ?? ''));
                     $normalized = mb_strtolower($rawName);
                     if ($normalized !== '') {
                         if (isset($seenNames[$normalized])) {
@@ -95,12 +126,22 @@ class ProductRequest extends FormRequest
 
                     $isActive = filter_var($variant['is_active'] ?? false, FILTER_VALIDATE_BOOLEAN);
                     if ($isActive) {
-                        $weight = $variant['pack_weight_g'] ?? null;
-                        if ($weight === null || $weight === '' || (int) $weight < 1) {
-                            $validator->errors()->add(
-                                "variants.{$index}.pack_weight_g",
-                                'Varian aktif wajib memiliki berat paket vakum (gram).'
-                            );
+                        if ($preset) {
+                            $effectiveWeight = $preset->pack_weight_g;
+                            if ($effectiveWeight === null || (int) $effectiveWeight < 1) {
+                                $validator->errors()->add(
+                                    "variants.{$index}.size_preset_id",
+                                    'Preset ukuran yang dipilih belum memiliki berat paket (gram).'
+                                );
+                            }
+                        } else {
+                            $weight = $variant['pack_weight_g'] ?? null;
+                            if ($weight === null || $weight === '' || (int) $weight < 1) {
+                                $validator->errors()->add(
+                                    "variants.{$index}.pack_weight_g",
+                                    'Varian aktif wajib memiliki berat paket vakum (gram).'
+                                );
+                            }
                         }
                     }
                 }
