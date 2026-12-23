@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ProductVariant;
+use App\Services\CartSummary;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -10,32 +11,15 @@ class CartController extends Controller
 {
     private const SESSION_KEY = 'cart_v2';
 
-    public function index(Request $request)
+    public function index(Request $request, CartSummary $cartSummary)
     {
         $request->session()->forget('cart');
-        $cart = $request->session()->get(self::SESSION_KEY, []);
-        $items = [];
-        $total = 0;
+        $summary = $cartSummary->fromSession($request);
+        $items = $summary['items'];
+        $total = $summary['subtotal'];
+        $removedItems = $summary['removed'];
 
-        foreach ($cart as $variantId => $qty) {
-            $variant = ProductVariant::with('product')->find($variantId);
-            if (! $variant || ! $variant->is_active || ! $variant->product) {
-                continue;
-            }
-
-            $qty = (int) $qty;
-            $unitPrice = (int) $variant->price;
-            $items[] = [
-                'variant' => $variant,
-                'product' => $variant->product,
-                'qty' => $qty,
-                'unit_price' => $unitPrice,
-                'subtotal' => $unitPrice * $qty,
-            ];
-            $total += $unitPrice * $qty;
-        }
-
-        return view('cart.index', compact('items', 'total'));
+        return view('cart.index', compact('items', 'total', 'removedItems'));
     }
 
     public function add(Request $request)
@@ -95,7 +79,7 @@ class CartController extends Controller
         $cart[$variantId] = $newQty;
         $request->session()->put(self::SESSION_KEY, $cart);
 
-        $cartCount = array_sum(array_map('intval', $cart));
+        $cartCount = app(CartSummary::class)->build($cart)['total_qty'];
         $remainingAddable = max(0, (int) $variant->stock - $newQty);
 
         if ($request->expectsJson()) {

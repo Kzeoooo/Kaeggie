@@ -259,8 +259,19 @@
                 <h3 class="font-bold text-brand-ink mb-2 uppercase text-xs tracking-wider">Alamat Pengiriman</h3>
                 <p class="font-medium text-brand-ink">{{ $order->recipient_name }}</p>
                 <p class="mt-1 leading-relaxed">{{ $order->address }}</p>
+                @if($order->destination_area_name)
+                    <p class="mt-1 text-xs font-semibold text-brand-ink">{{ $order->destination_area_name }}</p>
+                @endif
                 @if($order->shipping_city || $order->shipping_province)
                     <p class="mt-1 text-xs text-brand-gray">{{ $order->shipping_city }}{{ $order->shipping_city && $order->shipping_province ? ', ' : '' }}{{ $order->shipping_province }}</p>
+                @endif
+                @if($order->tracking_number)
+                    <div class="mt-3 p-3 rounded-xl bg-brand-surface border border-brand-gray-light/40 text-xs space-y-0.5">
+                        <p class="font-bold text-brand-ink">Nomor Resi ({{ $order->shipping_courier ?: 'JNE' }}): <span class="font-mono text-brand-pink-600">{{ $order->tracking_number }}</span></p>
+                        @if($order->shipped_at)
+                            <p class="text-brand-gray">Dikirim pada {{ $order->shipped_at->format('d M Y') }}</p>
+                        @endif
+                    </div>
                 @endif
             </div>
         </div>
@@ -296,9 +307,9 @@
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-4 py-3 text-right text-brand-gray tabular-nums">Rp {{ number_format($itemUnitPrice, 0, ',', '.') }}</td>
+                            <td class="px-4 py-3 text-right text-brand-gray tabular-nums">{{ \App\Support\Money::idr($itemUnitPrice) }}</td>
                             <td class="px-4 py-3 text-center text-brand-gray tabular-nums">{{ $item->quantity }}</td>
-                            <td class="px-4 py-3 text-right font-semibold text-brand-ink tabular-nums">Rp {{ number_format($itemUnitPrice * $item->quantity, 0, ',', '.') }}</td>
+                            <td class="px-4 py-3 text-right font-semibold text-brand-ink tabular-nums">{{ \App\Support\Money::idr($itemUnitPrice * $item->quantity) }}</td>
                         </tr>
                         @endforeach
                     </tbody>
@@ -307,7 +318,7 @@
                         <tr>
                             <td colspan="3" class="px-4 pt-3 pb-1 text-right text-xs text-brand-gray">Subtotal</td>
                             <td class="px-4 pt-3 pb-1 text-right font-medium text-brand-ink tabular-nums">
-                                Rp {{ number_format($order->subtotal, 0, ',', '.') }}
+                                {{ \App\Support\Money::idr($order->subtotal) }}
                             </td>
                         </tr>
                         <tr>
@@ -328,14 +339,14 @@
                                 @endif
                             </td>
                             <td class="px-4 py-1 text-right font-medium text-brand-ink tabular-nums">
-                                Rp {{ number_format($order->shipping_cost, 0, ',', '.') }}
+                                {{ \App\Support\Money::idr($order->shipping_cost) }}
                             </td>
                         </tr>
                         @endif
                         <tr>
-                            <td colspan="3" class="px-4 py-4 text-right font-bold text-brand-gray uppercase text-xs tracking-wider">Total Pembayaran</td>
+                            <td colspan="3" class="px-4 py-4 text-right font-bold text-brand-gray uppercase text-xs tracking-wider">Total Pembayaran <span class="normal-case font-normal">(Pembayaran dalam IDR)</span></td>
                             <td class="px-4 py-4 text-right text-lg font-bold text-brand-ink tabular-nums">
-                                Rp {{ number_format($order->total, 0, ',', '.') }}
+                                {{ \App\Support\Money::idr($order->total) }}
                             </td>
                         </tr>
                     </tfoot>

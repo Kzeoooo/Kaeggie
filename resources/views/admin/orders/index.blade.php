@@ -17,7 +17,16 @@
                     <p class="text-brand-gray text-sm">Monitor and manage all customer orders.</p>
                 </div>
 
-                <form method="GET" class="flex flex-wrap gap-3 w-full md:w-auto">
+                <form method="GET" class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                    <label class="inline-flex items-center gap-2 px-4 py-3 rounded-xl border border-brand-gray-light/60 bg-gray-50 text-sm font-semibold text-brand-ink cursor-pointer">
+                        <input type="checkbox" name="needs_shipping" value="1" @checked(request()->boolean('needs_shipping'))
+                               class="rounded border-stone-300 text-brand-pink-600 focus:ring-brand-pink">
+                        Perlu dikirim
+                    </label>
+                    <a href="{{ route('admin.orders.shippingReport') }}"
+                       class="px-4 py-3 rounded-xl border border-stone-300 bg-white text-sm font-semibold text-brand-ink hover:border-brand-pink transition-colors">
+                        Laporan Ongkir
+                    </a>
                     <div class="relative">
                         <select name="payment_status" class="appearance-none pl-4 pr-10 py-3 rounded-xl border-brand-gray-light/60 bg-gray-50 focus:bg-white focus:ring-brand-pink focus:border-brand-pink font-medium text-brand-ink cursor-pointer transition-colors">
                             <option value="">-- Semua Pembayaran --</option>
@@ -74,7 +83,7 @@
                                         <div class="text-xs text-brand-gray">{{ $order->user->email }}</div>
                                     </td>
                                     <td class="px-6 py-5 font-bold text-brand-ink tabular-nums whitespace-nowrap">
-                                        Rp {{ number_format($order->total, 0, ',', '.') }}
+                                        {{ \App\Support\Money::idr($order->total) }}
                                     </td>
                                     <td class="px-6 py-5">
                                         @php

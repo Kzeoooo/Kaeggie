@@ -65,17 +65,36 @@ class MidtransService
 
         $order->loadMissing('items');
         $itemDetails = [];
+        $itemsSubtotal = 0;
         foreach ($order->items as $item) {
+            $unitPrice = (int) ($item->unit_price ?: $item->price);
+            $quantity = (int) $item->quantity;
+            $itemsSubtotal += $unitPrice * $quantity;
             $itemName = trim(
                 ($item->product_name ?? 'Produk') .
                 ($item->variant_name ? ' - ' . $item->variant_name : '')
             );
             $itemDetails[] = [
                 'id' => (string) ($item->variant_id ?? $item->product_id),
-                'price' => (int) ($item->unit_price ?: $item->price),
-                'quantity' => (int) $item->quantity,
+                'price' => $unitPrice,
+                'quantity' => $quantity,
                 'name' => Str::limit($itemName, 50, ''),
             ];
+        }
+
+        if (! empty($itemDetails)) {
+            $shippingCost = (int) $order->shipping_cost;
+            $grossAmount = $itemsSubtotal + $shippingCost;
+            if ($shippingCost > 0) {
+                $courier = $order->shipping_courier ?: 'JNE';
+                $service = $order->shipping_service ?: 'REG';
+                $itemDetails[] = [
+                    'id' => 'SHIPPING-' . strtoupper($courier . '-' . $service),
+                    'price' => $shippingCost,
+                    'quantity' => 1,
+                    'name' => trim('Ongkos Kirim ' . $courier . ' ' . $service),
+                ];
+            }
         }
 
         $params = [
@@ -89,17 +108,6 @@ class MidtransService
                 'phone' => $order->phone ?: '081234567890',
             ],
         ];
-
-        if (! empty($itemDetails) && (int) $order->shipping_cost > 0) {
-            $courier = $order->shipping_courier ?: 'JNE';
-            $service = $order->shipping_service ?: 'REG';
-            $itemDetails[] = [
-                'id' => 'SHIPPING-' . strtoupper($courier . '-' . $service),
-                'price' => (int) $order->shipping_cost,
-                'quantity' => 1,
-                'name' => trim('Ongkos Kirim ' . $courier . ' ' . $service),
-            ];
-        }
 
         if (! empty($itemDetails)) {
             $params['item_details'] = $itemDetails;

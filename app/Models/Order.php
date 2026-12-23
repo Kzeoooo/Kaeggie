@@ -20,16 +20,21 @@ class Order extends Model
         'phone',
         'shipping_province',
         'shipping_city',
-        'shipping_rate_id',
+        'destination_area_id',
+        'destination_area_name',
+        'destination_postal_code',
         'shipping_courier',
         'shipping_service',
-        'shipping_rate_per_kg',
+        'shipping_service_name',
         'shipping_handling_fee',
         'shipping_etd',
         'shipping_weight_g',
         'shipping_volumetric_g',
         'shipping_chargeable_kg',
         'shipping_cost',
+        'tracking_number',
+        'shipped_at',
+        'shipping_actual_cost',
         'payment_method',
         'payment_status',
         'payment_reference',
@@ -43,13 +48,13 @@ class Order extends Model
     protected $casts = [
         'subtotal' => 'integer',
         'total' => 'integer',
-        'shipping_rate_id' => 'integer',
-        'shipping_rate_per_kg' => 'integer',
         'shipping_handling_fee' => 'integer',
         'shipping_weight_g' => 'integer',
         'shipping_volumetric_g' => 'integer',
         'shipping_chargeable_kg' => 'integer',
         'shipping_cost' => 'integer',
+        'shipping_actual_cost' => 'integer',
+        'shipped_at' => 'datetime',
         'expires_at' => 'datetime',
         'paid_at' => 'datetime',
     ];
@@ -57,11 +62,6 @@ class Order extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
-    }
-
-    public function shippingRate(): BelongsTo
-    {
-        return $this->belongsTo(ShippingRate::class, 'shipping_rate_id');
     }
 
     public function items(): HasMany

@@ -25,7 +25,7 @@
                     <x-nav-link :href="route('admin.size-presets.index')" :active="request()->routeIs('admin.size-presets.*')" class="text-brand-ink hover:text-brand-pink-600 active:text-brand-pink-600 font-medium text-base">
                         {{ __('Ukuran') }}
                     </x-nav-link>
-                    <x-nav-link :href="route('admin.shipping.rates.index')" :active="request()->routeIs('admin.shipping.*')" class="text-brand-ink hover:text-brand-pink-600 active:text-brand-pink-600 font-medium text-base">
+                    <x-nav-link :href="route('admin.shipping.settings.edit')" :active="request()->routeIs('admin.shipping.*')" class="text-brand-ink hover:text-brand-pink-600 active:text-brand-pink-600 font-medium text-base">
                         {{ __('Ongkir') }}
                     </x-nav-link>
                     <x-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')" class="text-brand-ink hover:text-brand-pink-600 active:text-brand-pink-600 font-medium text-base">
@@ -69,7 +69,7 @@
                         </svg>
                         <span>Cart</span>
                         <span data-cart-count class="ms-2 inline-block bg-brand-ink text-white rounded-full px-2 py-0.5 text-xs transition-transform duration-300 motion-reduce:transition-none">
-                            {{ array_sum(session('cart_v2', [])) ?: 0 }}
+                            {{ app(\App\Services\CartSummary::class)->fromSession(request())['total_qty'] }}
                         </span>
                     </a>
                 @endif
@@ -105,7 +105,7 @@
                             <x-dropdown-link :href="route('admin.size-presets.index')">
                                 {{ __('Ukuran') }}
                             </x-dropdown-link>
-                            <x-dropdown-link :href="route('admin.shipping.rates.index')">
+                            <x-dropdown-link :href="route('admin.shipping.settings.edit')">
                                 {{ __('Ongkir') }}
                             </x-dropdown-link>
                             <x-dropdown-link :href="route('admin.users.index')">
@@ -223,7 +223,7 @@
                     <x-responsive-nav-link :href="route('admin.size-presets.index')" :active="request()->routeIs('admin.size-presets.*')">
                         {{ __('Ukuran') }}
                     </x-responsive-nav-link>
-                    <x-responsive-nav-link :href="route('admin.shipping.rates.index')" :active="request()->routeIs('admin.shipping.*')">
+                    <x-responsive-nav-link :href="route('admin.shipping.settings.edit')" :active="request()->routeIs('admin.shipping.*')">
                         {{ __('Ongkir') }}
                     </x-responsive-nav-link>
                     <x-responsive-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')">

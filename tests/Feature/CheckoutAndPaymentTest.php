@@ -9,9 +9,10 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\User;
 use App\Services\MidtransService;
-use Database\Seeders\ShippingRateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Mockery\MockInterface;
 use RuntimeException;
@@ -25,7 +26,28 @@ class CheckoutAndPaymentTest extends TestCase
     {
         parent::setUp();
 
-        $this->seed(ShippingRateSeeder::class);
+        Cache::flush();
+        config([
+            'services.biteship.key' => 'test-biteship-key',
+            'services.biteship.base_url' => 'https://api.biteship.com',
+            'services.biteship.origin_area_id' => 'ORIGIN-1',
+            'services.biteship.couriers' => 'jne',
+        ]);
+        Http::fake([
+            'https://api.biteship.com/v1/rates/couriers' => Http::response([
+                'success' => true,
+                'pricing' => [
+                    [
+                        'courier_code' => 'jne',
+                        'courier_name' => 'JNE',
+                        'courier_service_code' => 'reg',
+                        'courier_service_name' => 'Reguler',
+                        'duration' => '1 - 2 days',
+                        'price' => 20000,
+                    ],
+                ],
+            ], 200),
+        ]);
     }
 
     private function createSampleProduct(int $stock = 10): Product
@@ -96,8 +118,9 @@ class CheckoutAndPaymentTest extends TestCase
             ->withSession(['cart_v2' => [$variant->id => 1]])
             ->post('/checkout', [
                 'recipient_name' => 'Bunda Kaeggie',
-                'shipping_province' => 'DKI Jakarta',
-                'shipping_city' => 'Jakarta Selatan',
+                'destination_area_id' => 'DEST-JKT-1',
+                'destination_area_name' => 'Jakarta Selatan',
+                'shipping_service' => 'reg',
                 'address' => 'Jl. Melati No. 10, Jakarta',
                 'phone' => '081234567890',
             ]);
@@ -115,7 +138,7 @@ class CheckoutAndPaymentTest extends TestCase
         $this->mock(MidtransService::class, function (MockInterface $mock) {
             $mock->shouldReceive('charge')
                 ->once()
-                ->withArgs(fn (Order $order, string $method) => $method === 'qris' && (int) $order->total === 510000)
+                ->withArgs(fn (Order $order, string $method) => $method === 'qris' && (int) $order->total === 520000)
                 ->andReturn([
                     'payment_reference' => 'KAEGGIE-1-1700000000',
                     'transaction_id' => 'trx-qris-123',
@@ -132,8 +155,9 @@ class CheckoutAndPaymentTest extends TestCase
             ->withSession(['cart_v2' => [$variant->id => 2]])
             ->post('/checkout', [
                 'recipient_name' => 'Bunda Kaeggie',
-                'shipping_province' => 'DKI Jakarta',
-                'shipping_city' => 'Jakarta Selatan',
+                'destination_area_id' => 'DEST-JKT-1',
+                'destination_area_name' => 'Jakarta Selatan',
+                'shipping_service' => 'reg',
                 'address' => 'Jl. Melati No. 10, Jakarta',
                 'phone' => '081234567890',
                 'payment_method' => 'qris',
@@ -162,7 +186,7 @@ class CheckoutAndPaymentTest extends TestCase
             'order_code' => $order->number,
             'midtrans_order_id' => 'KAEGGIE-1-1700000000',
             'payment_method' => 'qris',
-            'gross_amount' => 510000,
+            'gross_amount' => 520000,
             'status' => 'pending',
         ]);
         $this->assertCount(1, $order->payments);
@@ -215,8 +239,9 @@ class CheckoutAndPaymentTest extends TestCase
             ->withSession(['cart_v2' => [$variant->id => 1]])
             ->post('/checkout', [
                 'recipient_name' => 'Ibu Sari',
-                'shipping_province' => 'Jawa Barat',
-                'shipping_city' => 'Bandung',
+                'destination_area_id' => 'DEST-BDG-1',
+                'destination_area_name' => 'Bandung',
+                'shipping_service' => 'reg',
                 'address' => 'Bandung',
                 'payment_method' => 'bca_va',
             ])
@@ -232,8 +257,9 @@ class CheckoutAndPaymentTest extends TestCase
             ->withSession(['cart_v2' => [$variant->id => 1]])
             ->post('/checkout', [
                 'recipient_name' => 'Ibu Sari',
-                'shipping_province' => 'Jawa Barat',
-                'shipping_city' => 'Bandung',
+                'destination_area_id' => 'DEST-BDG-1',
+                'destination_area_name' => 'Bandung',
+                'shipping_service' => 'reg',
                 'address' => 'Bandung',
                 'payment_method' => 'mandiri_bill',
             ])
@@ -265,8 +291,9 @@ class CheckoutAndPaymentTest extends TestCase
             ->withSession(['cart_v2' => [$variant->id => 2]])
             ->post('/checkout', [
                 'recipient_name' => 'Ibu Rina',
-                'shipping_province' => 'Jawa Timur',
-                'shipping_city' => 'Surabaya',
+                'destination_area_id' => 'DEST-SBY-1',
+                'destination_area_name' => 'Surabaya',
+                'shipping_service' => 'reg',
                 'address' => 'Surabaya',
                 'payment_method' => 'bni_va',
             ]);
@@ -463,8 +490,9 @@ class CheckoutAndPaymentTest extends TestCase
             ->withSession(['cart_v2' => [$variant->id => 5]])
             ->post('/checkout', [
                 'recipient_name' => 'Ibu Sari',
-                'shipping_province' => 'DKI Jakarta',
-                'shipping_city' => 'Jakarta Pusat',
+                'destination_area_id' => 'DEST-JKT-P',
+                'destination_area_name' => 'Jakarta Pusat',
+                'shipping_service' => 'reg',
                 'address' => 'Jakarta',
                 'payment_method' => 'qris',
             ]);
@@ -504,8 +532,9 @@ class CheckoutAndPaymentTest extends TestCase
             ->withSession(['cart_v2' => [$variant->id => 3]])
             ->post('/checkout', [
                 'recipient_name' => 'Ibu Sari',
-                'shipping_province' => 'DKI Jakarta',
-                'shipping_city' => 'Jakarta Selatan',
+                'destination_area_id' => 'DEST-JKT-S',
+                'destination_area_name' => 'Jakarta Selatan',
+                'shipping_service' => 'reg',
                 'address' => 'Jakarta',
                 'payment_method' => 'qris',
             ])
@@ -1198,8 +1227,9 @@ class CheckoutAndPaymentTest extends TestCase
             ])
             ->post('/checkout', [
                 'recipient_name' => 'Ibu Rina',
-                'shipping_province' => 'DKI Jakarta',
-                'shipping_city' => 'Jakarta Barat',
+                'destination_area_id' => 'DEST-JKT-B',
+                'destination_area_name' => 'Jakarta Barat',
+                'shipping_service' => 'reg',
                 'address' => 'Jakarta',
                 'payment_method' => 'qris',
             ]);

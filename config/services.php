@@ -46,4 +46,11 @@ return [
         'password' => env('ADMIN_PASSWORD'),
     ],
 
+    'biteship' => [
+        'key' => env('BITESHIP_API_KEY', ''),
+        'base_url' => rtrim((string) env('BITESHIP_BASE_URL', 'https://api.biteship.com'), '/'),
+        'origin_area_id' => env('BITESHIP_ORIGIN_AREA_ID', ''),
+        'couriers' => env('BITESHIP_COURIERS', 'jne'),
+    ],
+
 ];

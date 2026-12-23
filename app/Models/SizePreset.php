@@ -44,16 +44,6 @@ class SizePreset extends Model
 
     public function hasMissingDimensions(): bool
     {
-        if ($this->pack_weight_g === null || $this->pack_weight_g <= 0) {
-            return true;
-        }
-
-        if (ShippingSetting::current()->use_volumetric) {
-            return $this->pack_length_cm === null
-                || $this->pack_width_cm === null
-                || $this->pack_height_cm === null;
-        }
-
-        return false;
+        return $this->pack_weight_g === null || $this->pack_weight_g <= 0;
     }
 }

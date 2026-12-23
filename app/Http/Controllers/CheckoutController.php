@@ -6,8 +6,9 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\ProductVariant;
+use App\Services\BiteshipService;
+use App\Services\CartSummary;
 use App\Services\MidtransService;
-use App\Services\ShippingService;
 use Carbon\Carbon;
 use DomainException;
 use Illuminate\Http\Request;
@@ -18,126 +19,86 @@ use Illuminate\Validation\Rule;
 
 class CheckoutController extends Controller
 {
-    public function create(Request $request)
+    public function create(Request $request, CartSummary $cartSummary, BiteshipService $biteship)
     {
         $request->session()->forget('cart');
-        $cart = $request->session()->get('cart_v2', []);
-        if (empty($cart)) {
+        $summary = $cartSummary->fromSession($request);
+
+        if (empty($summary['items'])) {
             return redirect()->route('cart.index')->withErrors('Cart is empty');
         }
 
-        $items = [];
-        $total = 0;
-        foreach ($cart as $variantId => $qty) {
-            $variant = ProductVariant::with('product')->find($variantId);
-            if (! $variant || ! $variant->is_active || ! $variant->product) {
-                continue;
-            }
-            $qty = (int) $qty;
-            $unitPrice = (int) $variant->price;
-            $items[] = [
-                'variant' => $variant,
-                'product' => $variant->product,
-                'qty' => $qty,
-                'unit_price' => $unitPrice,
-            ];
-            $total += $unitPrice * $qty;
-        }
+        $items = $summary['items'];
+        $total = $summary['subtotal'];
+        $removedItems = $summary['removed'];
+        $biteshipConfigured = $biteship->isConfigured();
 
-        if (empty($items)) {
-            return redirect()->route('cart.index')->withErrors('Cart is empty');
-        }
-
-        $provinces = config('shipping.provinces', []);
-
-        return view('checkout.create', compact('items', 'total', 'provinces'));
+        return view('checkout.create', compact('items', 'total', 'removedItems', 'biteshipConfigured'));
     }
 
-    public function quote(Request $request, ShippingService $shippingService)
+    public function searchAreas(Request $request, BiteshipService $biteship)
+    {
+        $q = trim((string) $request->query('q', ''));
+        if (mb_strlen($q) < 3) {
+            return response()->json([
+                'areas' => [],
+                'message' => 'Ketik minimal 3 karakter kecamatan, kota, atau kode pos.',
+            ]);
+        }
+
+        try {
+            $areas = $biteship->searchAreas($q);
+
+            return response()->json([
+                'areas' => $areas,
+            ]);
+        } catch (DomainException $e) {
+            return response()->json([
+                'areas' => [],
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    public function biteshipRates(Request $request, BiteshipService $biteship, CartSummary $cartSummary)
     {
         $request->session()->forget('cart');
-        $cart = $request->session()->get('cart_v2', []);
+        $summary = $cartSummary->fromSession($request);
 
-        if (empty($cart)) {
+        if (empty($summary['items'])) {
             return response()->json([
                 'message' => 'Keranjang belanja kosong.',
             ], 422);
         }
 
         $validated = $request->validate([
-            'shipping_province' => ['required', 'string', Rule::in(config('shipping.provinces', []))],
-            'shipping_city' => ['required', 'string', 'max:100'],
-            'shipping_service' => ['nullable', 'string', 'max:32'],
+            'area_id' => 'required|string|max:100',
         ], [
-            'shipping_province.required' => 'Silakan pilih provinsi tujuan pengiriman.',
-            'shipping_province.in' => 'Provinsi tujuan tidak valid.',
-            'shipping_city.required' => 'Silakan isi kota/kabupaten tujuan pengiriman.',
+            'area_id.required' => 'Silakan pilih kecamatan/kode pos tujuan pengiriman.',
         ]);
 
-        $items = [];
-        $subtotal = 0;
-
-        foreach ($cart as $variantId => $qty) {
-            $variant = ProductVariant::with(['product', 'sizePreset'])->find($variantId);
-            if (! $variant || ! $variant->is_active || ! $variant->product) {
-                continue;
-            }
-            $qty = max(1, min(99, (int) $qty));
-            $items[] = ['variant' => $variant, 'qty' => $qty];
-            $subtotal += (int) $variant->price * $qty;
-        }
-
-        if (empty($items)) {
-            return response()->json([
-                'message' => 'Keranjang belanja kosong.',
-            ], 422);
-        }
-
         try {
-            $result = $shippingService->calculate(
-                $items,
-                $validated['shipping_province'],
-                $validated['shipping_city'],
-                $subtotal,
-                $validated['shipping_service'] ?? null
-            );
+            $rates = $biteship->jneRates($validated['area_id'], $summary['items']);
         } catch (DomainException $e) {
             return response()->json([
                 'message' => $e->getMessage(),
             ], 422);
-        } catch (\Throwable $e) {
-            Log::error('Shipping quote error', [
-                'user_id' => $request->user()?->id,
-                'exception' => get_class($e),
-            ]);
+        }
 
+        if (empty($rates)) {
             return response()->json([
-                'message' => 'Ongkir tidak dapat dihitung saat ini.',
-            ], 500);
+                'message' => 'Layanan pengiriman JNE tidak tersedia untuk tujuan ini.',
+            ], 422);
         }
 
         return response()->json([
-            'options' => $result['options'],
-            'selected' => [
-                'rate_id' => $result['rate']->id,
-                'courier' => $result['courier'],
-                'service' => $result['service'],
-                'rate_per_kg' => $result['rate_per_kg'],
-                'handling_fee' => $result['handling_fee'],
-                'free_shipping_applied' => $result['free_shipping_applied'],
-                'shipping_cost' => $result['shipping_cost'],
-                'etd' => $result['etd'],
-                'actual_weight_g' => $result['actual_weight_g'],
-                'volumetric_info_g' => $result['volumetric_info_g'],
-                'volumetric_used' => $result['volumetric_used'],
-                'chargeable_kg' => $result['chargeable_kg'],
-            ],
-            'subtotal' => $subtotal,
-            'total' => $subtotal + $result['shipping_cost'],
+            'rates' => $rates,
+            'subtotal' => $summary['subtotal'],
+            'total_weight_g' => $summary['total_weight_g'],
         ]);
     }
 
-    public function store(Request $request, MidtransService $midtrans, ShippingService $shippingService)
+    public function store(Request $request, MidtransService $midtrans, BiteshipService $biteship, CartSummary $cartSummary)
     {
         $request->session()->forget('cart');
 
@@ -149,23 +110,47 @@ class CheckoutController extends Controller
 
         $validated = $request->validate([
             'recipient_name' => 'required|string|max:255',
-            'shipping_province' => ['required', 'string', Rule::in(config('shipping.provinces', []))],
-            'shipping_city' => 'required|string|max:100',
-            'shipping_service' => 'nullable|string|max:32',
+            'destination_area_id' => 'required|string|max:100',
+            'destination_area_name' => 'nullable|string|max:255',
+            'destination_postal_code' => 'nullable|string|max:20',
+            'shipping_service' => 'required|string|max:50',
             'address' => 'required|string',
             'phone' => 'nullable|string|max:50',
             'payment_method' => ['required', 'string', Rule::in(MidtransService::SUPPORTED_METHODS)],
         ], [
-            'shipping_province.required' => 'Silakan pilih provinsi tujuan pengiriman.',
-            'shipping_province.in' => 'Provinsi tujuan tidak valid.',
-            'shipping_city.required' => 'Silakan isi kota/kabupaten tujuan pengiriman.',
+            'destination_area_id.required' => 'Silakan pilih kecamatan/kode pos tujuan pengiriman.',
+            'shipping_service.required' => 'Silakan pilih layanan pengiriman JNE.',
             'payment_method.required' => 'Silakan pilih metode pembayaran terlebih dahulu.',
             'payment_method.in' => 'Metode pembayaran yang dipilih tidak valid.',
         ]);
 
-        // Fase 1: Buat Order & OrderItem, validasi dan kurangi stok varian, hitung ongkir JNE di server, lalu commit.
+        // Ambil ulang tarif dari Biteship di server sebelum membuat order/mengurangi stok.
+        $summary = $cartSummary->fromSession($request);
+        if (empty($summary['items'])) {
+            return redirect()->route('cart.index')->withErrors('Cart is empty');
+        }
+
         try {
-            $order = DB::transaction(function () use ($user, $cart, $validated, $shippingService) {
+            $rates = $biteship->jneRates($validated['destination_area_id'], $summary['items']);
+        } catch (DomainException $e) {
+            return redirect()->back()->withInput()->withErrors($e->getMessage());
+        }
+
+        $chosenService = strtolower(trim($validated['shipping_service']));
+        $selectedRate = collect($rates)->first(
+            fn (array $r) => strtolower($r['service_code']) === $chosenService
+        );
+
+        if (! $selectedRate) {
+            return redirect()
+                ->back()
+                ->withInput()
+                ->withErrors('Layanan pengiriman yang dipilih tidak tersedia untuk tujuan ini.');
+        }
+
+        // Fase 1: Buat Order & OrderItem, validasi dan kurangi stok varian, simpan snapshot ongkir server.
+        try {
+            $order = DB::transaction(function () use ($user, $cart, $validated, $selectedRate) {
                 $order = Order::create([
                     'user_id' => $user->id,
                     'number' => Str::upper(Str::random(10)),
@@ -177,17 +162,18 @@ class CheckoutController extends Controller
                     'recipient_name' => $validated['recipient_name'],
                     'address' => $validated['address'],
                     'phone' => $validated['phone'] ?? null,
-                    'shipping_province' => $validated['shipping_province'],
-                    'shipping_city' => $validated['shipping_city'],
+                    'destination_area_id' => $validated['destination_area_id'],
+                    'destination_area_name' => $validated['destination_area_name'] ?? null,
+                    'destination_postal_code' => $validated['destination_postal_code'] ?? null,
                 ]);
 
                 ksort($cart, SORT_NUMERIC);
 
                 $subtotal = 0;
-                $shippingItems = [];
+                $totalWeightG = 0;
                 foreach ($cart as $variantId => $qty) {
                     $qty = (int) $qty;
-                    $variant = ProductVariant::with('product')
+                    $variant = ProductVariant::with(['product', 'sizePreset'])
                         ->whereKey($variantId)
                         ->lockForUpdate()
                         ->first();
@@ -202,8 +188,14 @@ class CheckoutController extends Controller
                         );
                     }
 
+                    $weightG = (int) ($variant->effective_pack_weight_g ?? 0);
+                    if ($weightG <= 0) {
+                        throw new DomainException('Maaf, salah satu produk belum memiliki data berat pengiriman yang lengkap.');
+                    }
+
                     $unitPrice = (int) $variant->price;
                     $subtotal += $unitPrice * $qty;
+                    $totalWeightG += $weightG * $qty;
 
                     OrderItem::create([
                         'order_id' => $order->id,
@@ -217,30 +209,19 @@ class CheckoutController extends Controller
                     ]);
 
                     $variant->decrement('stock', $qty);
-                    $shippingItems[] = ['variant' => $variant, 'qty' => $qty];
                 }
 
-                $shipping = $shippingService->calculate(
-                    $shippingItems,
-                    $validated['shipping_province'],
-                    $validated['shipping_city'],
-                    $subtotal,
-                    $validated['shipping_service'] ?? null
-                );
-
+                $shippingCost = (int) $selectedRate['price'];
                 $order->update([
                     'subtotal' => $subtotal,
-                    'shipping_rate_id' => $shipping['rate']->id,
-                    'shipping_courier' => $shipping['courier'],
-                    'shipping_service' => $shipping['service'],
-                    'shipping_rate_per_kg' => $shipping['rate_per_kg'],
-                    'shipping_handling_fee' => $shipping['handling_fee'],
-                    'shipping_etd' => $shipping['etd'],
-                    'shipping_weight_g' => $shipping['actual_weight_g'],
-                    'shipping_volumetric_g' => $shipping['volumetric_info_g'],
-                    'shipping_chargeable_kg' => $shipping['chargeable_kg'],
-                    'shipping_cost' => $shipping['shipping_cost'],
-                    'total' => $subtotal + $shipping['shipping_cost'],
+                    'shipping_courier' => strtoupper($selectedRate['courier_name'] ?? 'JNE'),
+                    'shipping_service' => strtoupper($selectedRate['service_code']),
+                    'shipping_service_name' => $selectedRate['service_name'] ?? strtoupper($selectedRate['service_code']),
+                    'shipping_etd' => $selectedRate['etd'] ?? null,
+                    'shipping_weight_g' => $totalWeightG,
+                    'shipping_chargeable_kg' => max(1, (int) ceil($totalWeightG / 1000)),
+                    'shipping_cost' => $shippingCost,
+                    'total' => $subtotal + $shippingCost,
                 ]);
 
                 return $order;

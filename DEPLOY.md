@@ -120,20 +120,22 @@ Scheduler ini menjalankan tugas `orders:expire-pending` setiap 5 menit (`everyFi
 
 ---
 
-## 11. Konfigurasi Tarif Ongkir (Wajib Sebelum Toko Dibuka)
-- Tidak ada tarif JNE bawaan di lingkungan `production`. Setelah deploy dan membuat akun admin, buka menu **Ongkir → Tarif per Provinsi** (`/admin/shipping/rates`).
-- Jika suatu provinsi belum memiliki tarif aktif, checkout untuk provinsi tersebut akan diblokir secara otomatis.
-- Cara memperoleh tarif: cek tarif di situs resmi JNE untuk satu kota per provinsi dengan berat 1 kg dari asal **Jakarta (Cakung)**, atau minta daftar tarif resmi ke agen JNE.
-- Gunakan tombol **Unduh Templat CSV** untuk mengisi tarif secara massal. Format kolom:
-  ```text
-  courier,service,province,city_keyword,rate_per_kg,etd_min_days,etd_max_days,is_active
-  JNE,REG,DKI Jakarta,,[TARIF_PER_KG],[ETD_MIN],[ETD_MAKS],1
-  JNE,REG,Jawa Barat,[KATA_KUNCI_KOTA],[TARIF_PER_KG],[ETD_MIN],[ETD_MAKS],1
-  ```
-- **Berat paket:** Pastikan berat paket jadi di menu **Ukuran** (`/admin/size-presets`) sudah final.
-- **Pembulatan & volumetrik:** Di menu **Ongkir → Pengaturan**, saklar **Hitung berat volumetrik** mati secara default (ongkir dihitung dari berat paket aktual). Aktifkan hanya jika tagihan JNE terbukti memakai volume paket.
-- **Kalibrasi:** Gunakan halaman **Ongkir → Uji Ongkir** untuk membandingkan 3–5 rute dengan Cek Tarif JNE.
-- **Peringatan:** Selisih ongkir menjadi tanggungan toko sampai tarif dikalibrasi. Catat 5–10 pengiriman pertama (ongkir yang ditarik dari pelanggan dibandingkan tagihan aktual JNE).
+## 11. Konfigurasi Biteship (Cek Tarif JNE — Wajib Sebelum Toko Dibuka)
+Kaeggie menggunakan **Biteship** hanya untuk mengecek tarif JNE secara real-time saat checkout. Pengiriman dilakukan **manual di gerai JNE** (tanpa Create Order API dan tanpa resi otomatis).
+
+```env
+BITESHIP_API_KEY=kunci-biteship-anda
+BITESHIP_BASE_URL=https://api.biteship.com
+BITESHIP_ORIGIN_AREA_ID=area-id-asal-anda
+BITESHIP_COURIERS=jne
+SHIPPING_SEND_DIMENSIONS=false
+```
+
+1. **Akun Biteship (Sandbox lalu Live):** Uji menggunakan API key Sandbox terlebih dahulu sebelum beralih ke Live di produksi.
+2. **Saldo/Kuota:** Pastikan saldo/kuota API Biteship (khususnya Maps dan Rates) aktif dan mencukupi.
+3. **Area ID Asal:** Cari ID area asal pengiriman melalui endpoint `GET /v1/maps/areas?countries=ID&input=<kecamatan atau kode pos>&type=single`, lalu masukkan ke `BITESHIP_ORIGIN_AREA_ID`.
+4. **Blokir Checkout Tanpa Key:** Jika `BITESHIP_API_KEY` atau `BITESHIP_ORIGIN_AREA_ID` kosong, checkout otomatis diblokir dengan pesan umum (tidak ada tarif bawaan/cadangan).
+5. **Alur Kirim Manual & Evaluasi Selisih Ongkir:** Gunakan filter **Perlu dikirim** di **Manage Orders**, cetak label pengiriman, kirim paket di gerai JNE, lalu input nomor resi, tanggal kirim, dan ongkir sebenarnya pada form **Tandai Dikirim**. Bandingkan selisih ongkir secara berkala di halaman **Laporan Ongkir** (`/admin/orders/shipping-report`).
 
 ---
 

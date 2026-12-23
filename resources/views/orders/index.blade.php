@@ -43,7 +43,7 @@
                     <div class="text-right">
                         <span class="text-xs text-brand-gray">Total Belanja</span>
                         <div class="text-xl font-bold text-brand-pink-600 tabular-nums">
-                            Rp {{ number_format($order->total, 0, ',', '.') }}
+                            {{ \App\Support\Money::idr($order->total) }}
                         </div>
                     </div>
                     

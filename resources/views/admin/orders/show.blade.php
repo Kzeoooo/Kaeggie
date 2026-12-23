@@ -86,15 +86,15 @@
                                                 </div>
                                             </td>
                                             <td class="py-4 text-center font-semibold text-brand-gray tabular-nums">x{{ $item->quantity }}</td>
-                                            <td class="py-4 text-right text-brand-gray tabular-nums">Rp {{ number_format($itemUnitPrice, 0, ',', '.') }}</td>
-                                            <td class="py-4 text-right font-bold text-brand-ink tabular-nums">Rp {{ number_format($item->quantity * $itemUnitPrice, 0, ',', '.') }}</td>
+                                            <td class="py-4 text-right text-brand-gray tabular-nums">{{ \App\Support\Money::idr($itemUnitPrice) }}</td>
+                                            <td class="py-4 text-right font-bold text-brand-ink tabular-nums">{{ \App\Support\Money::idr($item->quantity * $itemUnitPrice) }}</td>
                                         </tr>
                                     @endforeach
                                 </tbody>
                                 <tfoot class="border-t-2 border-brand-gray-light/40">
                                     <tr>
                                         <td colspan="3" class="pt-6 text-right text-brand-gray">Subtotal</td>
-                                        <td class="pt-6 text-right font-bold text-brand-ink tabular-nums">Rp {{ number_format($order->subtotal ?: $order->total, 0, ',', '.') }}</td>
+                                        <td class="pt-6 text-right font-bold text-brand-ink tabular-nums">{{ \App\Support\Money::idr($order->subtotal ?: $order->total) }}</td>
                                     </tr>
                                     <tr>
                                         <td colspan="3" class="pt-2 text-right text-brand-gray">
@@ -114,12 +114,12 @@
                                             @endif
                                         </td>
                                         <td class="pt-2 text-right font-semibold text-brand-pink-600 tabular-nums">
-                                            {{ (int) $order->shipping_cost > 0 ? 'Rp ' . number_format($order->shipping_cost, 0, ',', '.') : 'Free' }}
+                                            {{ (int) $order->shipping_cost > 0 ? \App\Support\Money::idr($order->shipping_cost) : 'Free' }}
                                         </td>
                                     </tr>
                                     <tr>
                                         <td colspan="3" class="pt-4 text-right text-xl font-bold text-brand-ink">Grand Total</td>
-                                        <td class="pt-4 text-right text-2xl font-extrabold font-display text-brand-ink tabular-nums">Rp {{ number_format($order->total, 0, ',', '.') }}</td>
+                                        <td class="pt-4 text-right text-2xl font-extrabold font-display text-brand-ink tabular-nums">{{ \App\Support\Money::idr($order->total) }}</td>
                                     </tr>
                                 </tfoot>
                             </table>
@@ -197,6 +197,61 @@
                         </div>
                     </div>
 
+                    <div class="bg-white border border-brand-gray-light/40 rounded-3xl p-6 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between gap-2 border-b border-gray-100 pb-2">
+                            <h4 class="font-bold text-brand-gray uppercase text-xs tracking-wider">Pengiriman Manual (JNE)</h4>
+                            <a href="{{ route('admin.orders.label', $order) }}" target="_blank"
+                               class="text-xs font-semibold text-brand-pink-600 hover:underline">
+                                Cetak Label &rarr;
+                            </a>
+                        </div>
+
+                        @if($order->tracking_number)
+                            <div class="text-sm space-y-1.5 bg-green-50 border border-green-200 rounded-xl p-3">
+                                <p><span class="text-green-800 font-semibold">Resi:</span> <span class="font-mono font-bold text-green-900">{{ $order->tracking_number }}</span></p>
+                                <p><span class="text-green-800 font-semibold">Tgl Kirim:</span> {{ $order->shipped_at ? $order->shipped_at->format('d M Y') : '-' }}</p>
+                                @if($order->shipping_actual_cost !== null)
+                                    <p><span class="text-green-800 font-semibold">Ongkir Aktual:</span> {{ \App\Support\Money::idr($order->shipping_actual_cost) }}</p>
+                                @endif
+                            </div>
+                        @endif
+
+                        @if(session('success'))
+                            <div class="p-3 rounded-xl bg-green-50 border border-green-200 text-green-800 text-xs font-medium">{{ session('success') }}</div>
+                        @endif
+                        @if($errors->any())
+                            <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs">{{ $errors->first() }}</div>
+                        @endif
+
+                        <form method="POST" action="{{ route('admin.orders.ship', $order) }}" class="space-y-3">
+                            @csrf
+                            <div>
+                                <label class="block text-xs font-semibold text-brand-ink mb-1">Nomor Resi *</label>
+                                <input type="text" name="tracking_number" required
+                                       value="{{ old('tracking_number', $order->tracking_number) }}"
+                                       placeholder="Contoh: JNE1234567890"
+                                       class="w-full rounded-xl border-stone-300 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-brand-ink mb-1">Tanggal Kirim *</label>
+                                <input type="date" name="shipped_at" required
+                                       value="{{ old('shipped_at', $order->shipped_at?->format('Y-m-d') ?? now()->format('Y-m-d')) }}"
+                                       class="w-full rounded-xl border-stone-300 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-brand-ink mb-1">Ongkir Sebenarnya di Gerai (Opsional)</label>
+                                <input type="number" name="shipping_actual_cost" min="0" step="1"
+                                       value="{{ old('shipping_actual_cost', $order->shipping_actual_cost) }}"
+                                       placeholder="Rupiah"
+                                       class="w-full rounded-xl border-stone-300 text-sm tabular-nums">
+                            </div>
+                            <button type="submit"
+                                    class="w-full py-2.5 rounded-2xl bg-brand-pink-600 text-white text-sm font-semibold hover:bg-brand-ink transition-colors">
+                                Tandai Dikirim
+                            </button>
+                        </form>
+                    </div>
+
                     <div class="bg-white border border-brand-gray-light/40 rounded-3xl p-6 shadow-sm">
                         <h4 class="font-bold text-brand-gray uppercase text-xs tracking-wider mb-4 border-b border-gray-100 pb-2">Shipping Details</h4>
                         
@@ -222,6 +277,9 @@
                                 <div>
                                     <p class="text-xs text-brand-gray">Address</p>
                                     <p class="font-medium text-brand-ink leading-relaxed">{{ $order->address }}</p>
+                                    @if($order->destination_area_name)
+                                        <p class="text-xs font-semibold text-brand-ink mt-1">{{ $order->destination_area_name }}</p>
+                                    @endif
                                     @if($order->shipping_city || $order->shipping_province)
                                         <p class="text-xs text-brand-gray mt-1">{{ $order->shipping_city }}{{ $order->shipping_city && $order->shipping_province ? ', ' : '' }}{{ $order->shipping_province }}</p>
                                     @endif

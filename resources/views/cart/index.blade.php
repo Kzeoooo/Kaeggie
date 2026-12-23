@@ -12,6 +12,16 @@
         </div>
     @endif
 
+    {{-- Alert Barang Dibuang/Disesuaikan --}}
+    @if(!empty($removedItems))
+        <div class="mb-6 bg-amber-50 border border-amber-300 text-amber-900 px-4 py-3 rounded-2xl text-sm space-y-1">
+            <p class="font-bold">Beberapa barang di keranjang disesuaikan:</p>
+            @foreach($removedItems as $rem)
+                <p>&bull; {{ $rem['label'] }} ({{ $rem['qty'] }}x): {{ $rem['reason'] }}</p>
+            @endforeach
+        </div>
+    @endif
+
     @if(empty($items))
         {{-- Tampilan Kosong --}}
         <div class="text-center py-16 bg-white border border-dashed border-brand-gray-light rounded-2xl shadow-sm">
@@ -57,7 +67,7 @@
                                     
                                     {{-- Harga Satuan --}}
                                     <td class="px-6 py-4 text-brand-gray tabular-nums">
-                                        Rp {{ number_format($it['unit_price'], 0, ',', '.') }}
+                                        {{ \App\Support\Money::idr($it['unit_price']) }}
                                     </td>
 
                                     {{-- Form Update Qty --}}
@@ -78,7 +88,7 @@
 
                                     {{-- Subtotal --}}
                                     <td class="px-6 py-4 text-right font-bold text-brand-ink tabular-nums">
-                                        Rp {{ number_format($it['subtotal'], 0, ',', '.') }}
+                                        {{ \App\Support\Money::idr($it['line_total']) }}
                                     </td>
 
                                     {{-- Tombol Hapus (Sampah) --}}
@@ -111,10 +121,11 @@
                 <div class="bg-white border border-brand-gray-light/40 rounded-2xl p-6 shadow-sm sticky top-24">
                     <h2 class="text-lg font-bold font-display text-brand-ink mb-4 pb-4 border-b border-brand-gray-light/40">Ringkasan Pesanan</h2>
                     
-                    <div class="flex justify-between items-center mb-6">
+                    <div class="flex justify-between items-center mb-2">
                         <span class="text-brand-gray">Total Belanja</span>
-                        <span class="text-2xl font-bold text-brand-ink tabular-nums">Rp {{ number_format($total, 0, ',', '.') }}</span>
+                        <span class="text-2xl font-bold text-brand-ink tabular-nums">{{ \App\Support\Money::idr($total) }}</span>
                     </div>
+                    <p class="text-xs text-brand-gray mb-6 text-right">Pembayaran dalam IDR</p>
 
                     <div class="space-y-3">
                         <a href="{{ route('checkout.create') }}" class="block w-full py-3 bg-brand-pink-600 text-white text-center font-semibold rounded-2xl hover:bg-brand-ink hover:shadow-lg transition-all transform hover:-translate-y-1">

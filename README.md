@@ -95,19 +95,31 @@ MIDTRANS_IS_PRODUCTION=false
    - **Dengan ngrok**: jalankan `ngrok http 8000`, lalu tempel URL HTTPS ngrok ke Payment Notification URL di dashboard Midtrans.
    - **Tanpa ngrok**: halaman detail pesanan (`/orders/{id}`) sudah dilengkapi *active status sync* otomatis (polling tiap 4 detik + tombol **Cek Status Pembayaran**) yang langsung memeriksa status ke API Midtrans setelah Anda membayar di [Midtrans Sandbox Simulator](https://simulator.sandbox.midtrans.com/).
 
-## Ongkir JNE per Provinsi
-- **Wajib diisi sebelum toko dibuka:** Tidak ada tarif JNE bawaan di lingkungan `production`. Admin **harus** mengisi dan mengaktifkan tarif di menu **Ongkir** (`/admin/shipping/rates`). Jika suatu provinsi belum memiliki tarif aktif, pelanggan di provinsi tersebut tidak dapat melakukan checkout.
-- **Sumber tarif:** Periksa tarif resmi di situs web JNE untuk satu kota per provinsi dengan berat 1 kg dari asal pengiriman **Jakarta (Cakung)**, atau minta daftar tarif resmi ke agen JNE.
-- **Berat paket & menu Ukuran:** Berat paket jadi (kondisi vakum + kemasan) diambil dari menu **Ukuran** (`/admin/size-presets`), atau dari input manual bila varian tidak memakai preset.
-- **Impor CSV:** Gunakan tombol **Unduh Templat CSV** di halaman Tarif Ongkir. Format header yang wajib digunakan:
-  ```text
-  courier,service,province,city_keyword,rate_per_kg,etd_min_days,etd_max_days,is_active
-  JNE,REG,DKI Jakarta,,[TARIF_PER_KG],[ETD_MIN],[ETD_MAKS],1
-  JNE,REG,Jawa Barat,[KATA_KUNCI_KOTA],[TARIF_PER_KG],[ETD_MIN],[ETD_MAKS],1
-  ```
-  Seluruh baris divalidasi terlebih dahulu; jika ada satu baris salah, seluruh berkas akan ditolak.
-- **Pengaturan pembulatan & volumetrik:** Atur di menu **Ongkir → Pengaturan**. Saklar **Hitung berat volumetrik** mati secara default (ongkir hanya dihitung dari berat paket aktual). Aktifkan hanya jika tagihan JNE terbukti menggunakan perhitungan volume paket, lalu lengkapi dimensi paket di menu **Ukuran**.
-- **Kalibrasi & catatan penting:** Gunakan halaman **Ongkir → Uji Ongkir** untuk membandingkan 3–5 rute dengan fitur Cek Tarif JNE tanpa membuat pesanan. Selisih antara ongkir yang ditagihkan aplikasi dan tagihan aktual JNE menjadi tanggungan toko sampai tarif dikalibrasi; disarankan mencatat 5–10 pengiriman pertama untuk verifikasi.
+## Pengiriman & Ongkir JNE (Biteship — Cek Tarif Saja)
+Kaeggie menggunakan **Biteship Rates & Maps API** secara real-time khusus untuk **cek tarif JNE** dari asal pengiriman (tidak menggunakan Create Order API dan tanpa resi otomatis). Pengiriman paket dilakukan **secara manual di gerai JNE**.
+
+### Variabel `.env` Biteship
+```env
+BITESHIP_API_KEY=
+BITESHIP_BASE_URL=https://api.biteship.com
+BITESHIP_ORIGIN_AREA_ID=
+BITESHIP_COURIERS=jne
+SHIPPING_SEND_DIMENSIONS=false
+```
+- **Penting:** Jika `BITESHIP_API_KEY` atau `BITESHIP_ORIGIN_AREA_ID` kosong, halaman checkout otomatis memblokir pemesanan dengan pesan umum (tidak ada tarif cadangan atau tarif bawaan).
+
+### Langkah Persiapan Akun Biteship
+1. Daftar akun di Biteship, lalu gunakan **API Key Sandbox** terlebih dahulu untuk pengujian.
+2. Setelah siap produksi, aktifkan **API Key Live** dan pastikan saldo/kuota API Maps & Rates pada akun Biteship mencukupi.
+3. Cari `BITESHIP_ORIGIN_AREA_ID` lokasi asal (mis. gudang Jakarta/Cakung) menggunakan endpoint `GET /v1/maps/areas?countries=ID&input=<nama kecamatan/kode pos>&type=single`.
+4. Pastikan berat paket jadi di menu **Ukuran** (`/admin/size-presets`) sudah benar (dimensi paket bersifat opsional dan hanya dikirim jika `SHIPPING_SEND_DIMENSIONS=true`).
+
+### Alur Kirim Manual di Gerai JNE
+1. Buka menu **Manage Orders** dan aktifkan filter **Perlu dikirim** untuk melihat pesanan yang sudah lunas namun belum dikirim.
+2. Klik **Cetak Label** pada detail pesanan untuk mencetak alamat, telepon, isi paket, dan berat.
+3. Serahkan paket secara manual ke gerai JNE.
+4. Setelah mendapat struk, isi form **Tandai Dikirim** (nomor resi, tanggal kirim, dan ongkir sebenarnya di gerai).
+5. Pantau perbandingan ongkir yang ditarik versus ongkir aktual gerai pada halaman **Laporan Ongkir** (`/admin/orders/shipping-report`).
 
 ## Menjalankan Test
 ```bash
