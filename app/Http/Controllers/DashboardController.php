@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\Category;
+use App\Models\ShippingRate;
+use App\Models\ShippingSetting;
 use App\Models\SizePreset;
 use App\Models\User;
 use App\Models\Order;
@@ -24,23 +26,40 @@ class DashboardController extends Controller
 
         if ($mode === 'admin') {
             // --- DASHBOARD ADMIN ---
+            $useVolumetric = (bool) ShippingSetting::current()->use_volumetric;
             $incompleteSizePresetsCount = SizePreset::where('is_active', true)
-                ->where(function ($query) {
+                ->where(function ($query) use ($useVolumetric) {
                     $query->where('is_provisional', true)
                         ->orWhereNull('pack_weight_g')
                         ->orWhere('pack_weight_g', '<=', 0);
+
+                    if ($useVolumetric) {
+                        $query->orWhereNull('pack_length_cm')
+                            ->orWhereNull('pack_width_cm')
+                            ->orWhereNull('pack_height_cm');
+                    }
                 })
                 ->count();
 
+            $allProvinces = config('shipping.provinces', []);
+            $activeRateProvinces = ShippingRate::where('is_active', true)
+                ->whereNotNull('rate_per_kg')
+                ->where('rate_per_kg', '>', 0)
+                ->distinct()
+                ->pluck('province')
+                ->all();
+            $missingShippingProvincesCount = count(array_diff($allProvinces, $activeRateProvinces));
+
             $data = [
-                'mode'                       => $mode,
-                'totalProducts'              => Product::count(),
-                'totalCategories'            => Category::count(),
-                'totalUsers'                 => User::count(),
-                'totalOrders'                => Order::count(),
-                'recentProducts'             => Product::with('category')->latest()->take(5)->get(),
-                'recentOrders'               => Order::with('user')->latest()->take(5)->get(),
-                'incompleteSizePresetsCount' => $incompleteSizePresetsCount,
+                'mode'                          => $mode,
+                'totalProducts'                 => Product::count(),
+                'totalCategories'               => Category::count(),
+                'totalUsers'                    => User::count(),
+                'totalOrders'                   => Order::count(),
+                'recentProducts'                => Product::with('category')->latest()->take(5)->get(),
+                'recentOrders'                  => Order::with('user')->latest()->take(5)->get(),
+                'incompleteSizePresetsCount'    => $incompleteSizePresetsCount,
+                'missingShippingProvincesCount' => $missingShippingProvincesCount,
             ];
 
             return view('dashboard', $data);

@@ -20,9 +20,12 @@ class Order extends Model
         'phone',
         'shipping_province',
         'shipping_city',
-        'shipping_zone_id',
+        'shipping_rate_id',
         'shipping_courier',
         'shipping_service',
+        'shipping_rate_per_kg',
+        'shipping_handling_fee',
+        'shipping_etd',
         'shipping_weight_g',
         'shipping_volumetric_g',
         'shipping_chargeable_kg',
@@ -40,6 +43,9 @@ class Order extends Model
     protected $casts = [
         'subtotal' => 'integer',
         'total' => 'integer',
+        'shipping_rate_id' => 'integer',
+        'shipping_rate_per_kg' => 'integer',
+        'shipping_handling_fee' => 'integer',
         'shipping_weight_g' => 'integer',
         'shipping_volumetric_g' => 'integer',
         'shipping_chargeable_kg' => 'integer',
@@ -53,9 +59,9 @@ class Order extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function shippingZone(): BelongsTo
+    public function shippingRate(): BelongsTo
     {
-        return $this->belongsTo(ShippingZone::class, 'shipping_zone_id');
+        return $this->belongsTo(ShippingRate::class, 'shipping_rate_id');
     }
 
     public function items(): HasMany

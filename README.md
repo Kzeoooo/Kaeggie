@@ -95,6 +95,20 @@ MIDTRANS_IS_PRODUCTION=false
    - **Dengan ngrok**: jalankan `ngrok http 8000`, lalu tempel URL HTTPS ngrok ke Payment Notification URL di dashboard Midtrans.
    - **Tanpa ngrok**: halaman detail pesanan (`/orders/{id}`) sudah dilengkapi *active status sync* otomatis (polling tiap 4 detik + tombol **Cek Status Pembayaran**) yang langsung memeriksa status ke API Midtrans setelah Anda membayar di [Midtrans Sandbox Simulator](https://simulator.sandbox.midtrans.com/).
 
+## Ongkir JNE per Provinsi
+- **Wajib diisi sebelum toko dibuka:** Tidak ada tarif JNE bawaan di lingkungan `production`. Admin **harus** mengisi dan mengaktifkan tarif di menu **Ongkir** (`/admin/shipping/rates`). Jika suatu provinsi belum memiliki tarif aktif, pelanggan di provinsi tersebut tidak dapat melakukan checkout.
+- **Sumber tarif:** Periksa tarif resmi di situs web JNE untuk satu kota per provinsi dengan berat 1 kg dari asal pengiriman **Jakarta (Cakung)**, atau minta daftar tarif resmi ke agen JNE.
+- **Berat paket & menu Ukuran:** Berat paket jadi (kondisi vakum + kemasan) diambil dari menu **Ukuran** (`/admin/size-presets`), atau dari input manual bila varian tidak memakai preset.
+- **Impor CSV:** Gunakan tombol **Unduh Templat CSV** di halaman Tarif Ongkir. Format header yang wajib digunakan:
+  ```text
+  courier,service,province,city_keyword,rate_per_kg,etd_min_days,etd_max_days,is_active
+  JNE,REG,DKI Jakarta,,[TARIF_PER_KG],[ETD_MIN],[ETD_MAKS],1
+  JNE,REG,Jawa Barat,[KATA_KUNCI_KOTA],[TARIF_PER_KG],[ETD_MIN],[ETD_MAKS],1
+  ```
+  Seluruh baris divalidasi terlebih dahulu; jika ada satu baris salah, seluruh berkas akan ditolak.
+- **Pengaturan pembulatan & volumetrik:** Atur di menu **Ongkir → Pengaturan**. Saklar **Hitung berat volumetrik** mati secara default (ongkir hanya dihitung dari berat paket aktual). Aktifkan hanya jika tagihan JNE terbukti menggunakan perhitungan volume paket, lalu lengkapi dimensi paket di menu **Ukuran**.
+- **Kalibrasi & catatan penting:** Gunakan halaman **Ongkir → Uji Ongkir** untuk membandingkan 3–5 rute dengan fitur Cek Tarif JNE tanpa membuat pesanan. Selisih antara ongkir yang ditagihkan aplikasi dan tagihan aktual JNE menjadi tanggungan toko sampai tarif dikalibrasi; disarankan mencatat 5–10 pengiriman pertama untuk verifikasi.
+
 ## Menjalankan Test
 ```bash
 php artisan test

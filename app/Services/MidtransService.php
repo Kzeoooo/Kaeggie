@@ -91,11 +91,13 @@ class MidtransService
         ];
 
         if (! empty($itemDetails) && (int) $order->shipping_cost > 0) {
+            $courier = $order->shipping_courier ?: 'JNE';
+            $service = $order->shipping_service ?: 'REG';
             $itemDetails[] = [
-                'id' => 'SHIPPING-JNE-REG',
+                'id' => 'SHIPPING-' . strtoupper($courier . '-' . $service),
                 'price' => (int) $order->shipping_cost,
                 'quantity' => 1,
-                'name' => trim('Ongkir ' . ($order->shipping_courier ?: 'JNE') . ' ' . ($order->shipping_service ?: 'REG')),
+                'name' => trim('Ongkos Kirim ' . $courier . ' ' . $service),
             ];
         }
 

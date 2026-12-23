@@ -6,11 +6,9 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\ProductVariant;
-use App\Models\ShippingZone;
 use App\Services\MidtransService;
 use App\Services\ShippingService;
 use Carbon\Carbon;
-use Database\Seeders\ShippingZoneSeeder;
 use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -26,10 +24,6 @@ class CheckoutController extends Controller
         $cart = $request->session()->get('cart_v2', []);
         if (empty($cart)) {
             return redirect()->route('cart.index')->withErrors('Cart is empty');
-        }
-
-        if (ShippingZone::count() === 0) {
-            (new ShippingZoneSeeder())->run();
         }
 
         $items = [];
@@ -55,10 +49,92 @@ class CheckoutController extends Controller
         }
 
         $provinces = config('shipping.provinces', []);
-        $shippingZones = ShippingZone::where('is_active', true)->get();
-        $divisor = max(1, (int) config('shipping.volumetric_divisor', 6000));
 
-        return view('checkout.create', compact('items', 'total', 'provinces', 'shippingZones', 'divisor'));
+        return view('checkout.create', compact('items', 'total', 'provinces'));
+    }
+
+    public function quote(Request $request, ShippingService $shippingService)
+    {
+        $request->session()->forget('cart');
+        $cart = $request->session()->get('cart_v2', []);
+
+        if (empty($cart)) {
+            return response()->json([
+                'message' => 'Keranjang belanja kosong.',
+            ], 422);
+        }
+
+        $validated = $request->validate([
+            'shipping_province' => ['required', 'string', Rule::in(config('shipping.provinces', []))],
+            'shipping_city' => ['required', 'string', 'max:100'],
+            'shipping_service' => ['nullable', 'string', 'max:32'],
+        ], [
+            'shipping_province.required' => 'Silakan pilih provinsi tujuan pengiriman.',
+            'shipping_province.in' => 'Provinsi tujuan tidak valid.',
+            'shipping_city.required' => 'Silakan isi kota/kabupaten tujuan pengiriman.',
+        ]);
+
+        $items = [];
+        $subtotal = 0;
+
+        foreach ($cart as $variantId => $qty) {
+            $variant = ProductVariant::with(['product', 'sizePreset'])->find($variantId);
+            if (! $variant || ! $variant->is_active || ! $variant->product) {
+                continue;
+            }
+            $qty = max(1, min(99, (int) $qty));
+            $items[] = ['variant' => $variant, 'qty' => $qty];
+            $subtotal += (int) $variant->price * $qty;
+        }
+
+        if (empty($items)) {
+            return response()->json([
+                'message' => 'Keranjang belanja kosong.',
+            ], 422);
+        }
+
+        try {
+            $result = $shippingService->calculate(
+                $items,
+                $validated['shipping_province'],
+                $validated['shipping_city'],
+                $subtotal,
+                $validated['shipping_service'] ?? null
+            );
+        } catch (DomainException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 422);
+        } catch (\Throwable $e) {
+            Log::error('Shipping quote error', [
+                'user_id' => $request->user()?->id,
+                'exception' => get_class($e),
+            ]);
+
+            return response()->json([
+                'message' => 'Ongkir tidak dapat dihitung saat ini.',
+            ], 500);
+        }
+
+        return response()->json([
+            'options' => $result['options'],
+            'selected' => [
+                'rate_id' => $result['rate']->id,
+                'courier' => $result['courier'],
+                'service' => $result['service'],
+                'rate_per_kg' => $result['rate_per_kg'],
+                'handling_fee' => $result['handling_fee'],
+                'free_shipping_applied' => $result['free_shipping_applied'],
+                'shipping_cost' => $result['shipping_cost'],
+                'etd' => $result['etd'],
+                'actual_weight_g' => $result['actual_weight_g'],
+                'volumetric_info_g' => $result['volumetric_info_g'],
+                'volumetric_used' => $result['volumetric_used'],
+                'chargeable_kg' => $result['chargeable_kg'],
+            ],
+            'subtotal' => $subtotal,
+            'total' => $subtotal + $result['shipping_cost'],
+        ]);
     }
 
     public function store(Request $request, MidtransService $midtrans, ShippingService $shippingService)
@@ -75,6 +151,7 @@ class CheckoutController extends Controller
             'recipient_name' => 'required|string|max:255',
             'shipping_province' => ['required', 'string', Rule::in(config('shipping.provinces', []))],
             'shipping_city' => 'required|string|max:100',
+            'shipping_service' => 'nullable|string|max:32',
             'address' => 'required|string',
             'phone' => 'nullable|string|max:50',
             'payment_method' => ['required', 'string', Rule::in(MidtransService::SUPPORTED_METHODS)],
@@ -146,16 +223,21 @@ class CheckoutController extends Controller
                 $shipping = $shippingService->calculate(
                     $shippingItems,
                     $validated['shipping_province'],
-                    $validated['shipping_city']
+                    $validated['shipping_city'],
+                    $subtotal,
+                    $validated['shipping_service'] ?? null
                 );
 
                 $order->update([
                     'subtotal' => $subtotal,
-                    'shipping_zone_id' => $shipping['zone']->id,
+                    'shipping_rate_id' => $shipping['rate']->id,
                     'shipping_courier' => $shipping['courier'],
                     'shipping_service' => $shipping['service'],
+                    'shipping_rate_per_kg' => $shipping['rate_per_kg'],
+                    'shipping_handling_fee' => $shipping['handling_fee'],
+                    'shipping_etd' => $shipping['etd'],
                     'shipping_weight_g' => $shipping['actual_weight_g'],
-                    'shipping_volumetric_g' => $shipping['volumetric_weight_g'],
+                    'shipping_volumetric_g' => $shipping['volumetric_info_g'],
                     'shipping_chargeable_kg' => $shipping['chargeable_kg'],
                     'shipping_cost' => $shipping['shipping_cost'],
                     'total' => $subtotal + $shipping['shipping_cost'],

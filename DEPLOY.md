@@ -120,13 +120,30 @@ Scheduler ini menjalankan tugas `orders:expire-pending` setiap 5 menit (`everyFi
 
 ---
 
-## 11. Backup Database & Folder Unggahan
+## 11. Konfigurasi Tarif Ongkir (Wajib Sebelum Toko Dibuka)
+- Tidak ada tarif JNE bawaan di lingkungan `production`. Setelah deploy dan membuat akun admin, buka menu **Ongkir → Tarif per Provinsi** (`/admin/shipping/rates`).
+- Jika suatu provinsi belum memiliki tarif aktif, checkout untuk provinsi tersebut akan diblokir secara otomatis.
+- Cara memperoleh tarif: cek tarif di situs resmi JNE untuk satu kota per provinsi dengan berat 1 kg dari asal **Jakarta (Cakung)**, atau minta daftar tarif resmi ke agen JNE.
+- Gunakan tombol **Unduh Templat CSV** untuk mengisi tarif secara massal. Format kolom:
+  ```text
+  courier,service,province,city_keyword,rate_per_kg,etd_min_days,etd_max_days,is_active
+  JNE,REG,DKI Jakarta,,[TARIF_PER_KG],[ETD_MIN],[ETD_MAKS],1
+  JNE,REG,Jawa Barat,[KATA_KUNCI_KOTA],[TARIF_PER_KG],[ETD_MIN],[ETD_MAKS],1
+  ```
+- **Berat paket:** Pastikan berat paket jadi di menu **Ukuran** (`/admin/size-presets`) sudah final.
+- **Pembulatan & volumetrik:** Di menu **Ongkir → Pengaturan**, saklar **Hitung berat volumetrik** mati secara default (ongkir dihitung dari berat paket aktual). Aktifkan hanya jika tagihan JNE terbukti memakai volume paket.
+- **Kalibrasi:** Gunakan halaman **Ongkir → Uji Ongkir** untuk membandingkan 3–5 rute dengan Cek Tarif JNE.
+- **Peringatan:** Selisih ongkir menjadi tanggungan toko sampai tarif dikalibrasi. Catat 5–10 pengiriman pertama (ongkir yang ditarik dari pelanggan dibandingkan tagihan aktual JNE).
+
+---
+
+## 12. Backup Database & Folder Unggahan
 - Jadwalkan backup rutin untuk **database** (misalnya `mysqldump` harian yang disimpan di luar server).
 - Jadwalkan backup rutin untuk folder **`storage/app/public`** yang menyimpan gambar produk yang diunggah admin.
 
 ---
 
-## 12. Pemeriksaan Pasca-Deploy
+## 13. Pemeriksaan Pasca-Deploy
 1. Buka `APP_URL` dan pastikan halaman storefront, katalog produk, dan halaman detail produk termuat normal tanpa error.
 2. Uji alur autentikasi yang aktif (register, login, logout, dan ubah password dari profil).
 3. Uji satu transaksi Midtrans Sandbox secara *end-to-end* (checkout, bayar di simulator Midtrans, dan pastikan status order berubah menjadi `paid` via webhook).

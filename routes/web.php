@@ -14,6 +14,9 @@ use App\Http\Controllers\CurrencyDemoController;
 
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
+use App\Http\Controllers\Admin\ShippingRateController as AdminShippingRateController;
+use App\Http\Controllers\Admin\ShippingSettingController as AdminShippingSettingController;
+use App\Http\Controllers\Admin\ShippingTestController as AdminShippingTestController;
 use App\Http\Controllers\Admin\SizePresetController as AdminSizePresetController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
@@ -52,6 +55,22 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::resource('categories', AdminCategoryController::class)->except(['show']);
     Route::resource('size-presets', AdminSizePresetController::class)->except(['show']);
 
+    Route::prefix('shipping')->name('shipping.')->group(function () {
+        Route::get('rates', [AdminShippingRateController::class, 'index'])->name('rates.index');
+        Route::post('rates', [AdminShippingRateController::class, 'store'])->name('rates.store');
+        Route::put('rates/{shippingRate}', [AdminShippingRateController::class, 'update'])->name('rates.update');
+        Route::delete('rates/{shippingRate}', [AdminShippingRateController::class, 'destroy'])->name('rates.destroy');
+        Route::post('rates/seed-provinces', [AdminShippingRateController::class, 'seedProvinces'])->name('rates.seedProvinces');
+        Route::post('rates/import', [AdminShippingRateController::class, 'import'])->name('rates.import');
+        Route::get('rates/export', [AdminShippingRateController::class, 'export'])->name('rates.export');
+        Route::get('rates/template', [AdminShippingRateController::class, 'template'])->name('rates.template');
+
+        Route::get('settings', [AdminShippingSettingController::class, 'edit'])->name('settings.edit');
+        Route::put('settings', [AdminShippingSettingController::class, 'update'])->name('settings.update');
+
+        Route::match(['get', 'post'], 'test', [AdminShippingTestController::class, 'index'])->name('test');
+    });
+
     Route::get('users', [AdminUserController::class, 'index'])->name('users.index');
 
     Route::get('orders', [AdminOrderController::class, 'index'])->name('orders.index');
@@ -73,6 +92,9 @@ Route::middleware('auth')->group(function () {
 
     Route::get('checkout', [CheckoutController::class, 'create'])->name('checkout.create');
     Route::post('checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+    Route::post('shipping/quote', [CheckoutController::class, 'quote'])
+        ->middleware('throttle:30,1')
+        ->name('shipping.quote');
 
     Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');

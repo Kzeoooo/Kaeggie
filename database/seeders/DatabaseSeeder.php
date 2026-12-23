@@ -17,7 +17,6 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             AdminSeeder::class,
-            ShippingZoneSeeder::class,
             SizePresetSeeder::class,
         ]);
 
@@ -35,6 +34,9 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        $this->call([ProductSeeder::class]);
+        $this->call([
+            ProductSeeder::class,
+            ShippingRateSeeder::class,
+        ]);
     }
 }

@@ -25,6 +25,9 @@
                     <x-nav-link :href="route('admin.size-presets.index')" :active="request()->routeIs('admin.size-presets.*')" class="text-brand-ink hover:text-brand-pink-600 active:text-brand-pink-600 font-medium text-base">
                         {{ __('Ukuran') }}
                     </x-nav-link>
+                    <x-nav-link :href="route('admin.shipping.rates.index')" :active="request()->routeIs('admin.shipping.*')" class="text-brand-ink hover:text-brand-pink-600 active:text-brand-pink-600 font-medium text-base">
+                        {{ __('Ongkir') }}
+                    </x-nav-link>
                     <x-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')" class="text-brand-ink hover:text-brand-pink-600 active:text-brand-pink-600 font-medium text-base">
                         {{ __('Manage Users') }}
                     </x-nav-link>
@@ -101,6 +104,9 @@
                             </x-dropdown-link>
                             <x-dropdown-link :href="route('admin.size-presets.index')">
                                 {{ __('Ukuran') }}
+                            </x-dropdown-link>
+                            <x-dropdown-link :href="route('admin.shipping.rates.index')">
+                                {{ __('Ongkir') }}
                             </x-dropdown-link>
                             <x-dropdown-link :href="route('admin.users.index')">
                                 {{ __('Manage Users') }}
@@ -216,6 +222,9 @@
                     </x-responsive-nav-link>
                     <x-responsive-nav-link :href="route('admin.size-presets.index')" :active="request()->routeIs('admin.size-presets.*')">
                         {{ __('Ukuran') }}
+                    </x-responsive-nav-link>
+                    <x-responsive-nav-link :href="route('admin.shipping.rates.index')" :active="request()->routeIs('admin.shipping.*')">
+                        {{ __('Ongkir') }}
                     </x-responsive-nav-link>
                     <x-responsive-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')">
                         {{ __('Manage Users') }}

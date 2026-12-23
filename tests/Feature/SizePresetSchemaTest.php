@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\SizePreset;
 use App\Services\ShippingService;
+use Database\Seeders\ShippingRateSeeder;
 use Database\Seeders\SizePresetSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -57,6 +58,8 @@ class SizePresetSchemaTest extends TestCase
         $this->assertSame(20, $freshVariant->effective_pack_width_cm);
         $this->assertSame(10, $freshVariant->effective_pack_height_cm);
         $this->assertSame('1 - 3 tahun', $freshVariant->effective_age_recommendation);
+
+        $this->seed(ShippingRateSeeder::class);
 
         $shipping = app(ShippingService::class)->calculate(
             [['variant' => $freshVariant, 'qty' => 1]],

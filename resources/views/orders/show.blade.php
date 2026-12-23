@@ -313,8 +313,18 @@
                         <tr>
                             <td colspan="3" class="px-4 py-1 text-right text-xs text-brand-gray">
                                 Ongkir {{ $order->shipping_courier ?: 'JNE' }} {{ $order->shipping_service ?: 'REG' }}
-                                @if($order->shipping_chargeable_kg)
-                                    ({{ $order->shipping_chargeable_kg }} kg)
+                                @if($order->shipping_weight_g || $order->shipping_chargeable_kg || $order->shipping_etd)
+                                    <span class="block text-[11px] text-brand-gray">
+                                        @if($order->shipping_weight_g)
+                                            Berat paket {{ number_format($order->shipping_weight_g / 1000, 2, ',', '.') }} kg
+                                        @endif
+                                        @if($order->shipping_chargeable_kg)
+                                            &middot; Ditagih {{ $order->shipping_chargeable_kg }} kg
+                                        @endif
+                                        @if($order->shipping_etd)
+                                            &middot; Est. {{ $order->shipping_etd }}
+                                        @endif
+                                    </span>
                                 @endif
                             </td>
                             <td class="px-4 py-1 text-right font-medium text-brand-ink tabular-nums">

@@ -23,6 +23,20 @@
                     <p class="text-sm text-brand-gray">
                         Penerima: <span class="font-medium text-brand-ink">{{ $order->recipient_name }}</span>
                     </p>
+                    @if($order->shipping_service || $order->shipping_chargeable_kg || $order->shipping_etd)
+                        <p class="text-xs text-brand-gray">
+                            {{ $order->shipping_courier ?: 'JNE' }} {{ $order->shipping_service ?: 'REG' }}
+                            @if($order->shipping_weight_g)
+                                &middot; Paket {{ number_format($order->shipping_weight_g / 1000, 2, ',', '.') }} kg
+                            @endif
+                            @if($order->shipping_chargeable_kg)
+                                &middot; Ditagih {{ $order->shipping_chargeable_kg }} kg
+                            @endif
+                            @if($order->shipping_etd)
+                                &middot; Est. {{ $order->shipping_etd }}
+                            @endif
+                        </p>
+                    @endif
                 </div>
 
                 <div class="flex flex-row md:flex-col justify-between items-center md:items-end gap-4 md:gap-1">

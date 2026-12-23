@@ -85,59 +85,65 @@
             </p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            <div>
-                <label for="pack_weight_g" class="block text-sm font-semibold text-brand-ink mb-1.5">Berat Paket (gram)</label>
-                <input type="number" id="pack_weight_g" name="pack_weight_g" min="1" max="50000"
-                       value="{{ old('pack_weight_g', $sizePreset->pack_weight_g ?? '') }}"
-                       placeholder="1 - 50000"
-                       class="w-full rounded-xl border-stone-300 bg-white text-stone-900 focus:border-brand-pink focus:ring-2 focus:ring-brand-pink/20 py-2.5 px-4 text-sm tabular-nums">
-                @error('pack_weight_g')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
-            </div>
-
-            <div>
-                <label for="pack_length_cm" class="block text-sm font-semibold text-brand-ink mb-1.5">Panjang Paket P (cm)</label>
-                <input type="number" id="pack_length_cm" name="pack_length_cm" min="1" max="300"
-                       x-model="packL"
-                       placeholder="1 - 300"
-                       class="w-full rounded-xl border-stone-300 bg-white text-stone-900 focus:border-brand-pink focus:ring-2 focus:ring-brand-pink/20 py-2.5 px-4 text-sm tabular-nums">
-                @error('pack_length_cm')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
-            </div>
-
-            <div>
-                <label for="pack_width_cm" class="block text-sm font-semibold text-brand-ink mb-1.5">Lebar Paket L (cm)</label>
-                <input type="number" id="pack_width_cm" name="pack_width_cm" min="1" max="300"
-                       x-model="packW"
-                       placeholder="1 - 300"
-                       class="w-full rounded-xl border-stone-300 bg-white text-stone-900 focus:border-brand-pink focus:ring-2 focus:ring-brand-pink/20 py-2.5 px-4 text-sm tabular-nums">
-                @error('pack_width_cm')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
-            </div>
-
-            <div>
-                <label for="pack_height_cm" class="block text-sm font-semibold text-brand-ink mb-1.5">Tinggi Paket T (cm)</label>
-                <input type="number" id="pack_height_cm" name="pack_height_cm" min="1" max="300"
-                       x-model="packH"
-                       placeholder="1 - 300"
-                       class="w-full rounded-xl border-stone-300 bg-white text-stone-900 focus:border-brand-pink focus:ring-2 focus:ring-brand-pink/20 py-2.5 px-4 text-sm tabular-nums">
-                @error('pack_height_cm')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
-            </div>
+        <div class="max-w-xs">
+            <label for="pack_weight_g" class="block text-sm font-semibold text-brand-ink mb-1.5">Berat Paket (gram)</label>
+            <input type="number" id="pack_weight_g" name="pack_weight_g" min="1" max="50000"
+                   value="{{ old('pack_weight_g', $sizePreset->pack_weight_g ?? '') }}"
+                   placeholder="1 - 50000"
+                   class="w-full rounded-xl border-stone-300 bg-white text-stone-900 focus:border-brand-pink focus:ring-2 focus:ring-brand-pink/20 py-2.5 px-4 text-sm tabular-nums">
+            @error('pack_weight_g')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
         </div>
 
-        <div class="p-4 rounded-2xl bg-brand-surface border border-brand-gray-light/40 text-sm text-brand-ink space-y-1">
-            <div>
-                <span class="font-semibold">Info pembanding berat volumetrik (P &times; L &times; T / 6000, opsional):</span>
-                <template x-if="volumetricKg !== null">
-                    <span class="ml-1 font-bold text-brand-pink-600 tabular-nums"
-                          x-text="`${volumetricKg.toFixed(2)} kg (${Math.round(volumetricKg * 1000)} g)`"></span>
-                </template>
-                <template x-if="volumetricKg === null">
-                    <span class="ml-1 text-brand-gray">Kosongkan P/L/T jika pengiriman hanya memakai berat paket aktual di atas.</span>
-                </template>
-            </div>
-            <p class="text-xs text-brand-gray">
-                Berat paket aktual di atas tidak berubah. Jika P, L, dan T diisi, ongkir memakai nilai terbesar antara berat aktual dan berat volumetrik.
+        <details class="rounded-2xl border border-stone-300 bg-brand-surface p-4">
+            <summary class="cursor-pointer text-sm font-semibold text-brand-ink select-none">
+                Lanjutan (opsional) — Dimensi Paket (P &times; L &times; T)
+            </summary>
+            <p class="text-xs text-brand-gray mt-1 mb-4">
+                Dipakai hanya jika perhitungan volumetrik diaktifkan.
             </p>
-        </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                <div>
+                    <label for="pack_length_cm" class="block text-sm font-semibold text-brand-ink mb-1.5">Panjang Paket P (cm)</label>
+                    <input type="number" id="pack_length_cm" name="pack_length_cm" min="1" max="300"
+                           x-model="packL"
+                           placeholder="1 - 300"
+                           class="w-full rounded-xl border-stone-300 bg-white text-stone-900 focus:border-brand-pink focus:ring-2 focus:ring-brand-pink/20 py-2.5 px-4 text-sm tabular-nums">
+                    @error('pack_length_cm')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
+                </div>
+
+                <div>
+                    <label for="pack_width_cm" class="block text-sm font-semibold text-brand-ink mb-1.5">Lebar Paket L (cm)</label>
+                    <input type="number" id="pack_width_cm" name="pack_width_cm" min="1" max="300"
+                           x-model="packW"
+                           placeholder="1 - 300"
+                           class="w-full rounded-xl border-stone-300 bg-white text-stone-900 focus:border-brand-pink focus:ring-2 focus:ring-brand-pink/20 py-2.5 px-4 text-sm tabular-nums">
+                    @error('pack_width_cm')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
+                </div>
+
+                <div>
+                    <label for="pack_height_cm" class="block text-sm font-semibold text-brand-ink mb-1.5">Tinggi Paket T (cm)</label>
+                    <input type="number" id="pack_height_cm" name="pack_height_cm" min="1" max="300"
+                           x-model="packH"
+                           placeholder="1 - 300"
+                           class="w-full rounded-xl border-stone-300 bg-white text-stone-900 focus:border-brand-pink focus:ring-2 focus:ring-brand-pink/20 py-2.5 px-4 text-sm tabular-nums">
+                    @error('pack_height_cm')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
+                </div>
+            </div>
+
+            <div class="mt-4 p-4 rounded-2xl bg-white border border-brand-gray-light/40 text-sm text-brand-ink space-y-1">
+                <div>
+                    <span class="font-semibold">Estimasi berat volumetrik (P &times; L &times; T / 6000):</span>
+                    <template x-if="volumetricKg !== null">
+                        <span class="ml-1 font-bold text-brand-pink-600 tabular-nums"
+                              x-text="`${volumetricKg.toFixed(2)} kg (${Math.round(volumetricKg * 1000)} g)`"></span>
+                    </template>
+                    <template x-if="volumetricKg === null">
+                        <span class="ml-1 text-brand-gray">Belum dihitung (isi P, L, T untuk melihat estimasi).</span>
+                    </template>
+                </div>
+            </div>
+        </details>
     </div>
 
     <div class="pt-4 border-t border-stone-200 flex flex-col sm:flex-row gap-6">

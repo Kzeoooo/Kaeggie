@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\User;
 use App\Services\MidtransService;
+use Database\Seeders\ShippingRateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
@@ -19,6 +20,13 @@ use Tests\TestCase;
 class CheckoutAndPaymentTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(ShippingRateSeeder::class);
+    }
 
     private function createSampleProduct(int $stock = 10): Product
     {
@@ -107,7 +115,7 @@ class CheckoutAndPaymentTest extends TestCase
         $this->mock(MidtransService::class, function (MockInterface $mock) {
             $mock->shouldReceive('charge')
                 ->once()
-                ->withArgs(fn (Order $order, string $method) => $method === 'qris' && (int) $order->total === 520000)
+                ->withArgs(fn (Order $order, string $method) => $method === 'qris' && (int) $order->total === 510000)
                 ->andReturn([
                     'payment_reference' => 'KAEGGIE-1-1700000000',
                     'transaction_id' => 'trx-qris-123',
@@ -154,7 +162,7 @@ class CheckoutAndPaymentTest extends TestCase
             'order_code' => $order->number,
             'midtrans_order_id' => 'KAEGGIE-1-1700000000',
             'payment_method' => 'qris',
-            'gross_amount' => 520000,
+            'gross_amount' => 510000,
             'status' => 'pending',
         ]);
         $this->assertCount(1, $order->payments);
@@ -1199,8 +1207,8 @@ class CheckoutAndPaymentTest extends TestCase
         $order = Order::where('payment_reference', 'KAEGGIE-REV-1')->firstOrFail();
         $response->assertRedirect(route('orders.show', ['order' => $order->id]));
         $this->assertSame(400000, (int) $order->subtotal);
-        $this->assertSame(30000, (int) $order->shipping_cost);
-        $this->assertSame(430000, (int) $order->total);
+        $this->assertSame(20000, (int) $order->shipping_cost);
+        $this->assertSame(420000, (int) $order->total);
         $this->assertSame(3, $variantA->fresh()->stock);
         $this->assertSame(4, $variantB->fresh()->stock);
     }

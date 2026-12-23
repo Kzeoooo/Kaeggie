@@ -12,53 +12,88 @@
          x-data="{
             province: @js(old('shipping_province', '')),
             city: @js(old('shipping_city', '')),
+            selectedService: @js(old('shipping_service', '')),
             subtotal: @js((int) $total),
-            zones: @js($shippingZones->map(fn ($z) => [
-                'slug' => $z->slug,
-                'name' => $z->name,
-                'rate_per_kg' => (int) $z->rate_per_kg,
-                'etd' => $z->etd_min_days . '-' . $z->etd_max_days . ' hari',
-                'provinces' => $z->provinces,
-            ])->values()),
-            itemsMeta: @js(collect($items)->map(fn ($it) => [
-                'qty' => (int) $it['qty'],
-                'weight_g' => (int) ($it['variant']->effective_pack_weight_g ?? 0),
-                'l' => (int) ($it['variant']->effective_pack_length_cm ?? 0),
-                'w' => (int) ($it['variant']->effective_pack_width_cm ?? 0),
-                'h' => (int) ($it['variant']->effective_pack_height_cm ?? 0),
-            ])->values()),
-            divisor: @js((int) $divisor),
-            get chargeableKg() {
-                let actualG = 0;
-                let volKg = 0;
-                for (const it of this.itemsMeta) {
-                    if (it.weight_g <= 0) return null;
-                    actualG += it.weight_g * it.qty;
-                    if (it.l > 0 && it.w > 0 && it.h > 0) {
-                        volKg += ((it.l * it.w * it.h) / this.divisor) * it.qty;
-                    }
-                }
-                return Math.max(1, Math.ceil(Math.max(actualG / 1000, volKg)));
-            },
-            get resolvedZone() {
-                if (!this.province) return null;
-                const cityLower = (this.city || '').toLowerCase();
-                const isJabodetabekCity = ['jakarta', 'bogor', 'depok', 'tangerang', 'bekasi'].some(k => cityLower.includes(k));
-                if (this.province === 'DKI Jakarta' || ((this.province === 'Jawa Barat' || this.province === 'Banten') && isJabodetabekCity)) {
-                    return this.zones.find(z => z.slug === 'jabodetabek') || null;
-                }
-                return this.zones.find(z => Array.isArray(z.provinces) && z.provinces.includes(this.province)) || null;
-            },
+            options: [],
+            quote: null,
+            loadingQuote: false,
+            quoteError: '',
+            debounceTimer: null,
+            csrfToken: @js(csrf_token()),
+            quoteUrl: @js(route('shipping.quote')),
             get shippingCost() {
-                if (!this.resolvedZone || this.chargeableKg === null) return 0;
-                return this.resolvedZone.rate_per_kg * this.chargeableKg;
+                return this.quote ? Number(this.quote.shipping_cost) : 0;
             },
             get grandTotal() {
                 return this.subtotal + this.shippingCost;
+            },
+            formatKg(grams) {
+                const val = Number(grams || 0) / 1000;
+                return val.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+            },
+            scheduleQuote() {
+                if (this.debounceTimer) clearTimeout(this.debounceTimer);
+                if (!this.province || !this.city.trim()) {
+                    this.quote = null;
+                    this.options = [];
+                    this.quoteError = '';
+                    return;
+                }
+                this.debounceTimer = setTimeout(() => this.fetchQuote(), 400);
+            },
+            async fetchQuote(preferredService = '') {
+                if (!this.province || !this.city.trim()) return;
+                this.loadingQuote = true;
+                this.quoteError = '';
+                try {
+                    const res = await fetch(this.quoteUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': this.csrfToken,
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        credentials: 'same-origin',
+                        body: JSON.stringify({
+                            shipping_province: this.province,
+                            shipping_city: this.city.trim(),
+                            shipping_service: preferredService || this.selectedService || null,
+                        }),
+                    });
+                    const data = await res.json().catch(() => null);
+                    if (!res.ok) {
+                        this.quote = null;
+                        this.options = [];
+                        this.quoteError = (data && data.message) ? data.message : 'Ongkir tidak dapat dihitung.';
+                        return;
+                    }
+                    this.options = Array.isArray(data.options) ? data.options : [];
+                    this.quote = data.selected || null;
+                    if (this.quote) {
+                        this.selectedService = this.quote.service;
+                    }
+                } catch (e) {
+                    this.quote = null;
+                    this.options = [];
+                    this.quoteError = 'Koneksi bermasalah saat menghitung ongkir. Coba lagi.';
+                } finally {
+                    this.loadingQuote = false;
+                }
+            },
+            chooseService(service) {
+                this.selectedService = service;
+                this.fetchQuote(service);
+            },
+            init() {
+                if (this.province && this.city.trim()) {
+                    this.fetchQuote();
+                }
             }
          }">
         <form method="POST" action="{{ route('checkout.store') }}">
             @csrf
+            <input type="hidden" name="shipping_service" :value="selectedService">
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12">
                 
@@ -104,7 +139,7 @@
 
                             <div>
                                 <label class="block text-sm font-semibold text-brand-ink mb-2">Provinsi Tujuan</label>
-                                <select name="shipping_province" x-model="province" required
+                                <select name="shipping_province" x-model="province" @change="scheduleQuote()" required
                                         class="block w-full border-brand-gray-light/60 rounded-xl focus:ring-brand-pink focus:border-brand-pink py-3 px-4 transition-colors bg-gray-50 focus:bg-white">
                                     <option value="">-- Pilih Provinsi --</option>
                                     @foreach($provinces as $prov)
@@ -115,10 +150,35 @@
 
                             <div>
                                 <label class="block text-sm font-semibold text-brand-ink mb-2">Kota / Kabupaten</label>
-                                <input type="text" name="shipping_city" x-model="city"
+                                <input type="text" name="shipping_city" x-model="city" @input="scheduleQuote()"
                                        class="block w-full border-brand-gray-light/60 rounded-xl focus:ring-brand-pink focus:border-brand-pink py-3 px-4 transition-colors bg-gray-50 focus:bg-white"
                                        required value="{{ old('shipping_city') }}" placeholder="Contoh: Kota Bekasi / Jakarta Selatan / Bandung">
                             </div>
+
+                            {{-- Pilihan layanan pengiriman bila > 1 opsi aktif --}}
+                            <template x-if="options.length > 1">
+                                <div class="p-4 rounded-2xl bg-brand-surface border border-brand-gray-light/40 space-y-2">
+                                    <p class="text-xs font-bold uppercase tracking-wider text-brand-ink">Pilih Layanan Pengiriman</p>
+                                    <div class="space-y-2">
+                                        <template x-for="opt in options" :key="opt.rate_id">
+                                            <label class="flex items-center justify-between gap-3 p-3 rounded-xl border bg-white cursor-pointer"
+                                                   :class="selectedService === opt.service ? 'border-brand-pink ring-1 ring-brand-pink/30' : 'border-stone-200'">
+                                                <div class="flex items-center gap-2.5">
+                                                    <input type="radio" :value="opt.service" :checked="selectedService === opt.service"
+                                                           @change="chooseService(opt.service)"
+                                                           class="text-brand-pink-600 focus:ring-brand-pink">
+                                                    <div class="text-sm">
+                                                        <span class="font-bold text-brand-ink" x-text="`${opt.courier} ${opt.service}`"></span>
+                                                        <span class="text-xs text-brand-gray ml-1" x-show="opt.etd" x-text="`Est. ${opt.etd}`"></span>
+                                                    </div>
+                                                </div>
+                                                <span class="text-sm font-bold text-brand-pink-600 tabular-nums"
+                                                      x-text="'Rp ' + Number(opt.shipping_cost).toLocaleString('id-ID')"></span>
+                                            </label>
+                                        </template>
+                                    </div>
+                                </div>
+                            </template>
 
                             <div>
                                 <label class="block text-sm font-semibold text-brand-ink mb-2">Alamat Lengkap</label>
@@ -232,15 +292,30 @@
                                 <span>Subtotal</span>
                                 <span class="tabular-nums">Rp {{ number_format($total, 0, ',', '.') }}</span>
                             </div>
-                            <div class="flex justify-between text-brand-gray text-sm">
-                                <span>
-                                    Ongkos Kirim (JNE REG)
-                                    <template x-if="resolvedZone && chargeableKg !== null">
-                                        <span class="block text-[11px] text-brand-gray" x-text="`${resolvedZone.name} · ${chargeableKg} kg · Est. ${resolvedZone.etd}`"></span>
+                            <div class="flex justify-between items-start text-brand-gray text-sm gap-2">
+                                <div>
+                                    <span x-text="quote ? `Ongkir ${quote.courier} ${quote.service}` : 'Ongkos Kirim'">Ongkos Kirim</span>
+                                    <template x-if="loadingQuote">
+                                        <span class="block text-[11px] text-brand-gray">Menghitung ongkir...</span>
                                     </template>
-                                </span>
-                                <span class="text-brand-pink-600 font-medium tabular-nums"
-                                      x-text="resolvedZone && chargeableKg !== null ? 'Rp ' + shippingCost.toLocaleString('id-ID') : 'Pilih tujuan'">
+                                    <template x-if="!loadingQuote && quoteError">
+                                        <span class="block text-[11px] text-red-600 font-medium" x-text="quoteError"></span>
+                                    </template>
+                                    <template x-if="!loadingQuote && quote">
+                                        <span class="block text-[11px] text-brand-gray">
+                                            <span x-text="`Berat paket ${formatKg(quote.actual_weight_g)} kg`"></span>
+                                            <template x-if="quote.volumetric_used">
+                                                <span x-text="` (volume ${formatKg(quote.volumetric_info_g)} kg)`"></span>
+                                            </template>
+                                            <span x-text="` → ditagih ${quote.chargeable_kg} kg × Rp ${Number(quote.rate_per_kg).toLocaleString('id-ID')}/kg`"></span>
+                                            <template x-if="quote.etd">
+                                                <span x-text="`, estimasi ${quote.etd}`"></span>
+                                            </template>
+                                        </span>
+                                    </template>
+                                </div>
+                                <span class="text-brand-pink-600 font-medium tabular-nums shrink-0"
+                                      x-text="loadingQuote ? '...' : (quote ? 'Rp ' + shippingCost.toLocaleString('id-ID') : 'Pilih tujuan')">
                                     Pilih tujuan
                                 </span>
                             </div>
@@ -253,7 +328,10 @@
                             </div>
                         </div>
 
-                        <button class="w-full mt-8 py-4 bg-brand-pink-600 text-white font-semibold rounded-2xl shadow-lg hover:bg-brand-ink hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex justify-center items-center gap-2">
+                        <button type="submit"
+                                :disabled="loadingQuote || !quote"
+                                :class="(loadingQuote || !quote) ? 'opacity-60 cursor-not-allowed' : 'hover:bg-brand-ink hover:shadow-xl hover:-translate-y-1'"
+                                class="w-full mt-8 py-4 bg-brand-pink-600 text-white font-semibold rounded-2xl shadow-lg transition-all duration-300 flex justify-center items-center gap-2">
                             <span>Buat Pesanan</span>
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
                         </button>
