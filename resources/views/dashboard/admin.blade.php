@@ -1,15 +1,20 @@
 <div class="space-y-8 animate-fade-up">
 
-    <div class="relative overflow-hidden rounded-3xl bg-brand-ink shadow-xl">
-        <div class="absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-white/10 rounded-full blur-3xl"></div>
-        <div class="absolute bottom-0 left-0 -mb-10 -ml-10 w-40 h-40 bg-brand-pink/20 rounded-full blur-2xl"></div>
+    <div class="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-pink-600 via-[#9f0052] to-[#165b33] shadow-2xl shadow-brand-pink/20">
+        <div class="absolute top-0 right-0 -mt-12 -mr-12 w-72 h-72 bg-brand-cyan/25 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute bottom-0 left-0 -mb-12 -ml-12 w-56 h-56 bg-amber-300/20 rounded-full blur-2xl pointer-events-none"></div>
         <div class="relative p-8 sm:p-10 text-white flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div>
-                <h3 class="text-3xl font-extrabold font-display tracking-tight">Kaeggie Admin Dashboard</h3>
-                <p class="mt-2 text-gray-200 text-lg">Selamat datang kembali! 🐨 Berikut ringkasan aktivitas toko Kaeggie hari ini.</p>
+            <div class="space-y-2">
+                <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/20 backdrop-blur-sm border border-white/25 text-xs font-extrabold uppercase tracking-wider text-amber-200">
+                    🎄 Holiday Edition • 2026/2027 ✨
+                </span>
+                <h3 class="text-3xl sm:text-4xl font-extrabold font-display tracking-tight kaeggie-sticker-pink kaeggie-sticker-sm">
+                    Kaeggie Admin Dashboard
+                </h3>
+                <p class="text-white/90 text-base sm:text-lg">Selamat Natal &amp; Tahun Baru! 🎅 Berikut ringkasan aktivitas toko Kaeggie hari ini.</p>
             </div>
-            <div class="bg-white/10 backdrop-blur-sm border border-white/20 px-4 py-2 rounded-xl text-sm font-medium">
-                {{ now()->format('l, d M Y') }}
+            <div class="bg-white/15 backdrop-blur-sm border border-white/25 px-4 py-2.5 rounded-2xl text-sm font-semibold shrink-0">
+                🗓 {{ now()->format('l, d M Y') }}
             </div>
         </div>
     </div>
@@ -39,13 +44,13 @@
     @endif
 
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <a href="{{ route('admin.products.index') }}" class="group bg-white border border-brand-gray-light/40 rounded-2xl p-6 hover:shadow-lg hover:border-brand-ink/40 transition-all duration-300">
+        <a href="{{ route('admin.products.index') }}" class="group bg-white border border-brand-pink-soft rounded-2xl p-6 hover:shadow-lg hover:border-brand-pink/50 transition-all duration-300">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-sm font-semibold text-brand-gray uppercase tracking-wider">Products</p>
                     <p class="text-3xl font-extrabold font-display text-brand-ink mt-1 group-hover:scale-110 origin-left transition-transform tabular-nums">{{ $totalProducts ?? 0 }}</p>
                 </div>
-                <div class="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center text-brand-ink group-hover:bg-brand-ink group-hover:text-white transition-colors">
+                <div class="w-12 h-12 bg-brand-pink-soft rounded-2xl flex items-center justify-center text-brand-pink-600 group-hover:bg-brand-pink-600 group-hover:text-white transition-colors">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
                 </div>
             </div>
@@ -53,13 +58,13 @@
                 <span class="text-brand-pink-600 font-semibold">In Catalog</span>
             </div>
         </a>
-        <a href="{{ route('admin.categories.index') }}" class="group bg-white border border-brand-gray-light/40 rounded-2xl p-6 hover:shadow-lg hover:border-brand-ink/40 transition-all duration-300">
+        <a href="{{ route('admin.categories.index') }}" class="group bg-white border border-brand-cyan/30 rounded-2xl p-6 hover:shadow-lg hover:border-brand-cyan transition-all duration-300">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-sm font-semibold text-brand-gray uppercase tracking-wider">Categories</p>
                     <p class="text-3xl font-extrabold font-display text-brand-ink mt-1 group-hover:scale-110 origin-left transition-transform tabular-nums">{{ $totalCategories ?? 0 }}</p>
                 </div>
-                <div class="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center text-brand-ink group-hover:bg-brand-ink group-hover:text-white transition-colors">
+                <div class="w-12 h-12 bg-brand-cyan-soft rounded-2xl flex items-center justify-center text-brand-ink group-hover:bg-brand-cyan group-hover:text-brand-ink transition-colors">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path></svg>
                 </div>
             </div>
@@ -67,13 +72,13 @@
                 <span class="text-brand-pink-600 font-semibold">Active</span>
             </div>
         </a>
-        <a href="{{ route('admin.users.index') }}" class="group bg-white border border-brand-gray-light/40 rounded-2xl p-6 hover:shadow-lg hover:border-brand-ink/40 transition-all duration-300">
+        <a href="{{ route('admin.users.index') }}" class="group bg-white border border-brand-pink-soft rounded-2xl p-6 hover:shadow-lg hover:border-brand-pink/50 transition-all duration-300">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-sm font-semibold text-brand-gray uppercase tracking-wider">Total Users</p>
                     <p class="text-3xl font-extrabold font-display text-brand-ink mt-1 group-hover:scale-110 origin-left transition-transform tabular-nums">{{ $totalUsers ?? 0 }}</p>
                 </div>
-                <div class="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center text-brand-ink group-hover:bg-brand-ink group-hover:text-white transition-colors">
+                <div class="w-12 h-12 bg-brand-pink-soft rounded-2xl flex items-center justify-center text-brand-pink-600 group-hover:bg-brand-pink-600 group-hover:text-white transition-colors">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
                 </div>
             </div>
@@ -83,18 +88,18 @@
                 <span>This Month</span>
             </div>
         </a>
-        <a href="{{ route('admin.orders.index') }}" class="group bg-white border border-brand-gray-light/40 rounded-2xl p-6 hover:shadow-lg hover:border-brand-ink/40 transition-all duration-300">
+        <a href="{{ route('admin.orders.index') }}" class="group bg-white border border-brand-cyan/30 rounded-2xl p-6 hover:shadow-lg hover:border-brand-cyan transition-all duration-300">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-sm font-semibold text-brand-gray uppercase tracking-wider">Total Orders</p>
                     <p class="text-3xl font-extrabold font-display text-brand-ink mt-1 group-hover:scale-110 origin-left transition-transform tabular-nums">{{ $totalOrders ?? 0 }}</p>
                 </div>
-                <div class="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center text-brand-ink group-hover:bg-brand-ink group-hover:text-white transition-colors">
+                <div class="w-12 h-12 bg-brand-cyan-soft rounded-2xl flex items-center justify-center text-brand-ink group-hover:bg-brand-cyan group-hover:text-brand-ink transition-colors">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
                 </div>
             </div>
             <div class="mt-4 flex items-center text-xs text-brand-gray font-medium">
-                <span class="text-brand-ink font-semibold tabular-nums">Revenue: Rp {{ number_format($totalRevenue ?? 0, 0, ',', '.') }}</span>
+                <span class="text-brand-pink-600 font-bold tabular-nums">Revenue: Rp {{ number_format($totalRevenue ?? 0, 0, ',', '.') }}</span>
             </div>
         </a>
     </div>
@@ -125,7 +130,13 @@
                                     </div>
                                 </div>
                                 <div class="text-right">
-                                    <p class="font-bold text-brand-ink tabular-nums">Rp {{ number_format($product->price, 0, ',', '.') }}</p>
+                                    <p class="font-bold text-brand-ink tabular-nums">
+                                        @if($product->price_from !== $product->price_to)
+                                            {{ \App\Support\Money::idr($product->price_from) }} – {{ \App\Support\Money::idr($product->price_to) }}
+                                        @else
+                                            {{ \App\Support\Money::idr($product->price_from) }}
+                                        @endif
+                                    </p>
                                     <p class="text-xs text-brand-gray">{{ $product->created_at->diffForHumans() }}</p>
                                 </div>
                             </div>
@@ -167,8 +178,8 @@
                     <span class="text-3xl font-extrabold font-display text-brand-ink tabular-nums">85%</span>
                     <span class="text-sm text-brand-gray mb-1">completed</span>
                 </div>
-                <div class="w-full bg-gray-100 rounded-full h-2.5">
-                    <div class="bg-brand-ink h-2.5 rounded-full" style="width: 85%"></div>
+                <div class="w-full bg-brand-pink-soft rounded-full h-3 overflow-hidden">
+                    <div class="bg-gradient-to-r from-brand-pink via-brand-pink-600 to-brand-cyan h-3 rounded-full" style="width: 85%"></div>
                 </div>
                 <p class="text-xs text-brand-gray mt-3">Target: 100 sales this month</p>
             </div>

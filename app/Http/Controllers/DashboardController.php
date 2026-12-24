@@ -34,13 +34,18 @@ class DashboardController extends Controller
                 })
                 ->count();
 
+            $totalRevenue = (int) Order::where('payment_status', 'paid')->sum('total');
+            $newUsersCount = User::where('created_at', '>=', now()->startOfMonth())->count();
+
             $data = [
                 'mode'                       => $mode,
                 'totalProducts'              => Product::count(),
                 'totalCategories'            => Category::count(),
                 'totalUsers'                 => User::count(),
+                'newUsersCount'              => $newUsersCount,
                 'totalOrders'                => Order::count(),
-                'recentProducts'             => Product::with('category')->latest()->take(5)->get(),
+                'totalRevenue'               => $totalRevenue,
+                'recentProducts'             => Product::with(['category', 'variants'])->latest()->take(5)->get(),
                 'recentOrders'               => Order::with('user')->latest()->take(5)->get(),
                 'incompleteSizePresetsCount' => $incompleteSizePresetsCount,
             ];

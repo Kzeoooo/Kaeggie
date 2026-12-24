@@ -301,7 +301,7 @@
         <div class="px-6 pb-6">
             <div class="overflow-hidden border border-brand-gray-light/40 rounded-2xl">
                 <table class="w-full text-sm text-left">
-                    <thead class="bg-brand-ink text-white uppercase text-xs tracking-wider font-semibold">
+                    <thead class="bg-gradient-to-r from-brand-pink-600 to-[#9f0052] text-white uppercase text-xs tracking-wider font-semibold">
                         <tr>
                             <th class="px-4 py-3">Produk</th>
                             <th class="px-4 py-3 text-right">Harga</th>

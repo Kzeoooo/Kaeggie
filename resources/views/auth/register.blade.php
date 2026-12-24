@@ -11,7 +11,7 @@
 
     <div class="min-h-screen flex">
         
-        <div class="hidden lg:block lg:w-1/2 relative overflow-hidden bg-brand-ink">
+        <div class="hidden lg:block lg:w-1/2 relative overflow-hidden bg-gradient-to-br from-[#7a0040] via-[#5a1242] to-[#114b3c]">
             <div class="absolute inset-0 bg-gradient-to-b from-transparent to-brand-ink/90 z-10"></div>
             
             <picture>

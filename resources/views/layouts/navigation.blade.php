@@ -71,7 +71,7 @@
                             <path d="M3 3h2l.4 2M7 13h10l4-8H5.4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                         <span>Cart</span>
-                        <span data-cart-count class="ms-2 inline-block bg-brand-ink text-white rounded-full px-2 py-0.5 text-xs transition-transform duration-300 motion-reduce:transition-none">
+                        <span data-cart-count class="ms-2 inline-block bg-brand-pink-600 text-white rounded-full px-2 py-0.5 text-xs font-bold transition-transform duration-300 motion-reduce:transition-none">
                             {{ app(\App\Services\CartSummary::class)->fromSession(request())['total_qty'] }}
                         </span>
                     </a>

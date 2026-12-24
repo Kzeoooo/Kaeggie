@@ -65,14 +65,21 @@
     @endif
 
     <div class="flex flex-col md:flex-row justify-between items-end gap-6 px-4 sm:px-0 reveal active">
-        <div>
-            <h2 class="text-4xl lg:text-5xl font-extrabold font-display text-brand-ink tracking-tight">
-                Hello, {{ Auth::user()->name }}! 🐨
-            </h2>
-            <p class="text-brand-gray mt-2 text-lg font-medium">Temukan perlengkapan tidur &amp; tumbuh kembang terbaik untuk si kecil hari ini.</p>
-            <p class="text-sm font-semibold text-brand-pink-600 mt-2">
-                Mata uang aktif: {{ $currency ?? 'IDR' }}
-            </p>
+        <div class="flex items-center gap-4">
+            <img src="{{ asset('images/brand/koala-hero.jpg') }}"
+                 width="88"
+                 height="88"
+                 alt="Maskot Koala Kaeggie"
+                 class="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl object-cover bg-white border-2 border-brand-cyan/50 shadow-md shadow-brand-pink-soft/80 shrink-0 hidden sm:block">
+            <div>
+                <h2 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold font-display text-brand-ink tracking-tight">
+                    Hello, <span class="text-brand-pink-600">{{ Auth::user()->name }}!</span>
+                </h2>
+                <p class="text-brand-gray mt-1.5 text-base sm:text-lg font-medium">Temukan perlengkapan tidur &amp; tumbuh kembang terbaik untuk si kecil hari ini.</p>
+                <p class="text-xs font-bold uppercase tracking-wider text-brand-ink inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-cyan-soft border border-brand-cyan/40 mt-2">
+                    Mata uang aktif: <span class="text-brand-pink-600">{{ $currency ?? 'IDR' }}</span>
+                </p>
+            </div>
         </div>
 
         <div class="w-full md:w-1/2 lg:w-1/3">
@@ -108,8 +115,8 @@
                         $cardBg = $isPay1Get3
                             ? 'bg-gradient-to-br from-brand-pink via-brand-pink-600 to-[#9f0052] text-white shadow-2xl shadow-brand-pink/25'
                             : ($isTradeIn
-                                ? 'bg-gradient-to-br from-brand-ink via-[#2d2d2d] to-[#1a1a1a] text-white shadow-2xl shadow-brand-ink/25'
-                                : 'bg-gradient-to-br from-brand-pink-600 via-[#b8005e] to-brand-ink text-white shadow-2xl shadow-brand-pink/20');
+                                ? 'bg-gradient-to-br from-[#008d94] via-[#006b73] to-[#5a1c5c] text-white shadow-2xl shadow-brand-cyan/25'
+                                : 'bg-gradient-to-br from-brand-pink-600 via-[#b8005e] to-[#7a0040] text-white shadow-2xl shadow-brand-pink/20');
 
                         $badgeClass = $isPay1Get3
                             ? 'bg-brand-cyan text-brand-ink'
@@ -150,7 +157,7 @@
                                     @endif
                                 </div>
 
-                                <h3 class="{{ $isSingleEvent ? 'text-3xl sm:text-4xl lg:text-5xl' : 'text-2xl sm:text-3xl' }} font-extrabold font-display tracking-tight leading-tight">
+                                <h3 class="{{ $isSingleEvent ? 'text-3xl sm:text-4xl lg:text-5xl' : 'text-2xl sm:text-3xl' }} font-extrabold font-display tracking-tight leading-tight {{ $isPay1Get3 ? 'kaeggie-sticker-pink kaeggie-sticker-sm' : '' }}">
                                     {{ $event->name }}
                                 </h3>
 
@@ -234,29 +241,26 @@
     @endif
 
     <div class="reveal delay-100">
-        <div class="relative overflow-hidden rounded-[2.5rem] bg-brand-ink text-white shadow-2xl group mx-4 sm:mx-0">
-            <div class="absolute top-0 right-0 w-full h-full opacity-10 pointer-events-none">
-                <svg class="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-                    <path d="M0 100 C 20 0 50 0 100 100 Z" fill="white" />
-                </svg>
-            </div>
+        <div class="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-brand-pink-soft via-white to-brand-cyan-soft border-2 border-brand-cyan/30 text-brand-ink shadow-xl shadow-brand-pink/10 group mx-4 sm:mx-0">
+            <div class="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-brand-cyan/25 blur-3xl"></div>
+            <div class="pointer-events-none absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-brand-pink/15 blur-3xl"></div>
 
             <div class="relative z-10 grid grid-cols-1 md:grid-cols-2 items-center">
                 <div class="p-10 md:p-16 space-y-6">
                     <span
-                        class="inline-block py-2 px-4 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white text-xs font-bold uppercase tracking-widest mb-2 shadow-sm">
+                        class="inline-block py-2 px-4 rounded-full bg-white border border-brand-cyan/50 text-brand-ink text-xs font-bold uppercase tracking-widest mb-2 shadow-sm">
                         ✨ Recommended Choice
                     </span>
 
                     @if ($bannerProduct)
-                        <h3 class="text-4xl md:text-6xl font-extrabold font-display leading-tight tracking-tight">
+                        <h3 class="text-4xl md:text-6xl font-extrabold font-display leading-tight tracking-tight text-brand-ink">
                             {{ $bannerProduct->name }}
                         </h3>
-                        <p class="text-gray-200 text-lg max-w-md leading-relaxed">
+                        <p class="text-brand-gray text-lg max-w-md leading-relaxed">
                             Produk pilihan minggu ini. Dibuat dari material lembut dan aman untuk kenyamanan tidur si kecil.
                         </p>
 
-                        <div class="text-xl font-bold text-brand-cyan tabular-nums">
+                        <div class="text-2xl font-extrabold text-brand-pink-600 tabular-nums">
                             @if(($currency ?? 'IDR') === 'IDR')
                                 {{ $bannerProduct->price_from !== $bannerProduct->price_to ? 'Mulai dari ' : '' }}Rp {{ number_format($bannerProduct->price_from, 0, ',', '.') }}
                             @else
@@ -264,9 +268,9 @@
                             @endif
                         </div>
 
-                        <div class="pt-6">
+                        <div class="pt-4">
                             <a href="{{ route('products.show', $bannerProduct->slug) }}"
-                                class="inline-flex items-center gap-3 bg-white text-brand-ink px-8 py-4 rounded-2xl font-semibold hover:bg-brand-pink hover:text-white transition-all transform hover:-translate-y-1 shadow-lg hover:shadow-brand-pink/40">
+                                class="inline-flex items-center gap-3 bg-brand-pink-600 text-white px-8 py-4 rounded-2xl font-semibold hover:bg-brand-cyan hover:text-brand-ink transition-all transform hover:-translate-y-1 shadow-lg shadow-brand-pink/25">
                                 Lihat Detail
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -275,15 +279,15 @@
                             </a>
                         </div>
                     @else
-                        <h3 class="text-4xl md:text-6xl font-extrabold font-display leading-tight tracking-tight">
+                        <h3 class="text-4xl md:text-6xl font-extrabold font-display leading-tight tracking-tight text-brand-ink">
                             Tidur Nyaman,<br>Tumbuh Bahagia.
                         </h3>
-                        <p class="text-gray-200 text-lg max-w-md leading-relaxed">
+                        <p class="text-brand-gray text-lg max-w-md leading-relaxed">
                             Temukan perlengkapan tidur bayi &amp; anak yang lembut, aman, dan menenangkan dari Kaeggie.
                         </p>
-                        <div class="pt-6">
+                        <div class="pt-4">
                             <a href="{{ route('products.index') }}"
-                                class="inline-flex items-center gap-3 bg-white text-brand-ink px-8 py-4 rounded-2xl font-semibold hover:bg-brand-pink hover:text-white transition-all transform hover:-translate-y-1 shadow-lg hover:shadow-brand-pink/40">
+                                class="inline-flex items-center gap-3 bg-brand-pink-600 text-white px-8 py-4 rounded-2xl font-semibold hover:bg-brand-cyan hover:text-brand-ink transition-all transform hover:-translate-y-1 shadow-lg shadow-brand-pink/25">
                                 Mulai Belanja
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -295,10 +299,10 @@
                 </div>
 
                 <div
-                    class="relative h-80 md:h-full min-h-[400px] flex items-center justify-center bg-gradient-to-br from-brand-pink/20 to-transparent">
+                    class="relative h-80 md:h-full min-h-[400px] flex items-center justify-center bg-gradient-to-br from-white/70 via-brand-surface/40 to-brand-cyan-soft/50 p-6">
                     @if ($bannerProduct)
                         <img src="{{ $bannerProduct->image_url }}" alt="{{ $bannerProduct->name }}"
-                            class="w-3/4 md:w-2/3 object-contain rounded-2xl">
+                            class="w-3/4 md:w-2/3 object-contain rounded-3xl drop-shadow-xl transition-transform duration-700 group-hover:scale-105">
                     @else
                         <div
                             class="w-56 h-56 bg-white/10 backdrop-blur-xl border border-white/20 rounded-full flex items-center justify-center animate-float shadow-2xl">

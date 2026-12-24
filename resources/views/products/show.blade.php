@@ -48,6 +48,9 @@
                         if (!this.selectedVariant) {
                             return 'Rp ' + Number(@js($product->price_from)).toLocaleString('id-ID');
                         }
+                        if (Number(this.selectedVariant.price) <= 0) {
+                            return 'Menyusul';
+                        }
                         if (this.currency === 'IDR') {
                             return 'Rp ' + Number(this.selectedVariant.price).toLocaleString('id-ID');
                         }

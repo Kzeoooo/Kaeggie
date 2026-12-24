@@ -6,11 +6,19 @@
 
         <div class="text-center max-w-2xl mx-auto mb-12">
             @if(isset($categoryName))
-                <span class="text-brand-pink-600 font-bold tracking-widest uppercase text-sm mb-2 block">Category</span>
-                <h1 class="text-4xl md:text-5xl font-extrabold font-display text-brand-ink mb-4">{{ $categoryName }}</h1>
+                <span class="inline-block px-4 py-1 rounded-full bg-brand-cyan-soft border border-brand-cyan/40 text-brand-ink font-bold tracking-widest uppercase text-xs mb-3">Category</span>
+                <h1 class="text-4xl md:text-5xl font-extrabold font-display kaeggie-sticker-pink kaeggie-sticker-sm mb-4">{{ $categoryName }}</h1>
                 <p class="text-brand-gray">Menampilkan koleksi terbaik dari kategori {{ $categoryName }}</p>
             @else
-                <h1 class="text-4xl md:text-5xl font-extrabold font-display text-brand-ink mb-4">Kaeggie Collection 🐨</h1>
+                <img src="{{ asset('images/brand/koala-hero.jpg') }}"
+                     width="84"
+                     height="84"
+                     alt="Maskot Koala Kaeggie"
+                     class="w-20 h-20 rounded-3xl object-cover mx-auto mb-4 bg-white border-2 border-brand-cyan/50 shadow-md shadow-brand-pink-soft">
+                <h1 class="text-4xl md:text-5xl font-extrabold font-display mb-4 leading-tight">
+                    <span class="kaeggie-sticker-cyan kaeggie-sticker-sm">Kaeggie</span>
+                    <span class="kaeggie-sticker-pink kaeggie-sticker-sm ml-1">Collection</span>
+                </h1>
                 <p class="text-brand-gray text-lg">Temukan perlengkapan tidur dan tumbuh kembang bayi &amp; anak yang lembut, aman, dan berkualitas tinggi.</p>
             @endif
         </div>

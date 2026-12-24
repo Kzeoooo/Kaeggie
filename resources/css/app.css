@@ -79,6 +79,98 @@
     animation: kaeggie-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* --- KAEGGIE SIGNATURE STICKER TYPOGRAPHY (terinspirasi brand sheet & Instagram) --- */
+.kaeggie-sticker-pink,
+.kaeggie-sticker-cyan {
+    font-family: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.02em;
+    paint-order: stroke fill;
+    display: inline-block;
+}
+
+.kaeggie-sticker-pink {
+    -webkit-text-stroke: 8px #ff1d90;
+    filter: drop-shadow(0 5px 0 rgba(214, 0, 111, 0.22));
+}
+
+.kaeggie-sticker-cyan {
+    -webkit-text-stroke: 8px #00dfe6;
+    filter: drop-shadow(0 5px 0 rgba(0, 180, 190, 0.22));
+}
+
+@media (max-width: 640px) {
+    .kaeggie-sticker-pink,
+    .kaeggie-sticker-cyan {
+        -webkit-text-stroke-width: 6px;
+    }
+}
+
+.kaeggie-sticker-sm {
+    -webkit-text-stroke-width: 5px;
+    filter: drop-shadow(0 3px 0 rgba(64, 64, 64, 0.14));
+}
+
+/* --- FESTIVE CHRISTMAS 2026 & NEW YEAR 2027 THEME --- */
+@keyframes kaeggie-snowfall {
+    0% {
+        transform: translate3d(0, -10vh, 0) rotate(0deg);
+        opacity: 0;
+    }
+    10% {
+        opacity: 0.9;
+    }
+    85% {
+        opacity: 0.85;
+    }
+    100% {
+        transform: translate3d(var(--snow-drift, 30px), 108vh, 0) rotate(360deg);
+        opacity: 0;
+    }
+}
+
+.kaeggie-snowflake {
+    position: absolute;
+    top: -10vh;
+    color: #ffffff;
+    text-shadow: 0 0 8px rgba(0, 223, 230, 0.75), 0 0 3px rgba(255, 29, 144, 0.45);
+    user-select: none;
+    pointer-events: none;
+    animation: kaeggie-snowfall linear infinite;
+}
+
+@keyframes kaeggie-twinkle {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+        filter: brightness(1.15);
+    }
+    50% {
+        opacity: 0.45;
+        transform: scale(0.85);
+        filter: brightness(0.9);
+    }
+}
+
+.kaeggie-bulb {
+    animation: kaeggie-twinkle 1.6s ease-in-out infinite;
+}
+
+.kaeggie-festive-bar {
+    background: repeating-linear-gradient(
+        -45deg,
+        #ff1d90,
+        #ff1d90 14px,
+        #ffffff 14px,
+        #ffffff 24px,
+        #00dfe6 24px,
+        #00dfe6 38px,
+        #16a34a 38px,
+        #16a34a 48px
+    );
+}
+
 @media (prefers-reduced-motion: reduce) {
     html {
         scroll-behavior: auto;

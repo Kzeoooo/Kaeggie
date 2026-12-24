@@ -270,9 +270,9 @@
                         <label class="block text-xs font-semibold text-stone-800 mb-1">Ukuran *</label>
                         <select x-model="v.size_preset_id" @change="onSelectSize(v)"
                                 class="w-full rounded-xl border-stone-300 bg-white text-stone-900 focus:border-brand-pink focus:ring-2 focus:ring-brand-pink/20 text-sm">
-                            <template x-for="p in presets" :key="p.id">
-                                <option :value="p.id" x-text="p.code === p.name ? p.code : `${p.code} — ${p.name}`"></option>
-                            </template>
+                            @foreach($sizePresetsCollection as $preset)
+                                <option value="{{ $preset->id }}">{{ $preset->code === $preset->name ? $preset->code : $preset->code . ' — ' . $preset->name }}</option>
+                            @endforeach
                         </select>
                     </div>
 

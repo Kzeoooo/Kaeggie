@@ -189,9 +189,9 @@
             </div>
 
             <div class="intro-text-wrapper mb-4">
-                <h1 class="intro-text text-7xl md:text-9xl font-extrabold font-display tracking-tight text-brand-ink"
+                <h1 class="intro-text text-6xl sm:text-7xl md:text-9xl font-extrabold font-display tracking-tight kaeggie-sticker-pink"
                     style="animation-delay: 1.2s;">
-                    KAEGGIE<span class="text-brand-pink">.</span>
+                    KAEGGIE
                 </h1>
             </div>
 
@@ -222,7 +222,7 @@
 
     <div id="main-site" class="opacity-0 transition-opacity duration-1000">
 
-        <nav class="flex items-center justify-between p-6 lg:px-16 fixed w-full z-50 bg-brand-surface/85 backdrop-blur-md border-b border-brand-gray-light/30 transition-all duration-300"
+        <nav class="flex items-center justify-between p-6 lg:px-16 fixed w-full z-50 bg-brand-surface/85 backdrop-blur-md border-b border-brand-pink-soft transition-all duration-300"
             id="navbar">
             <a href="{{ url('/') }}" class="flex items-center">
                 <x-application-logo class="h-10 w-auto" />
@@ -247,10 +247,14 @@
             </div>
         </nav>
 
-        <main>
+        <main class="pt-2">
+            @include('layouts.partials.festive-theme')
             <section class="relative pt-32 pb-20 lg:pt-40 lg:pb-32 px-6 lg:px-20 w-full overflow-hidden">
                 <div
-                    class="absolute top-0 right-0 w-[500px] h-[500px] bg-brand-pink/10 rounded-full blur-[100px] -z-10 animate-pulse">
+                    class="absolute top-0 right-0 w-[500px] h-[500px] bg-brand-pink/15 rounded-full blur-[110px] -z-10 animate-pulse">
+                </div>
+                <div
+                    class="absolute bottom-10 left-0 w-[420px] h-[420px] bg-brand-cyan/20 rounded-full blur-[110px] -z-10">
                 </div>
 
                 <div
@@ -259,18 +263,15 @@
                     <div class="lg:w-1/2 space-y-8 text-center lg:text-left z-10">
                         <div class="reveal active">
                             <span
-                                class="inline-block px-5 py-2 rounded-full bg-brand-cyan-soft text-brand-ink text-sm font-bold tracking-[0.2em] mb-6 border border-brand-cyan/40 uppercase cursor-default">
+                                class="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-brand-cyan-soft text-brand-ink text-sm font-bold tracking-[0.16em] mb-6 border-2 border-brand-cyan/50 uppercase cursor-default shadow-sm">
                                 Kaeggie Collection 🐨
                             </span>
                             <h1
-                                class="text-6xl sm:text-7xl lg:text-8xl font-extrabold font-display leading-none tracking-tight text-brand-ink mb-4">
-                                Kaeggie<br>
-                                <span
-                                    class="text-transparent bg-clip-text bg-gradient-to-r from-brand-pink via-brand-pink-600 to-brand-pink animate-gradient-text">
-                                    Tidur Nyaman,
-                                </span>
+                                class="text-5xl sm:text-6xl lg:text-7xl font-extrabold font-display leading-[1.08] tracking-tight mb-3">
+                                <span class="kaeggie-sticker-cyan">Kaeggie</span><br>
+                                <span class="kaeggie-sticker-pink mt-2">Tidur Nyaman,</span>
                             </h1>
-                            <h2 class="text-5xl sm:text-6xl lg:text-7xl font-extrabold font-display leading-none tracking-tight text-brand-ink mb-4">
+                            <h2 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold font-display leading-tight tracking-tight text-brand-ink mb-4">
                                 Hati Tenang.
                             </h2>
                         </div>
@@ -315,10 +316,16 @@
                             </div>
 
                             <div
-                                class="absolute -bottom-10 -left-10 bg-white p-6 rounded-3xl shadow-xl animate-float delay-300 hidden lg:block">
-                                <p class="font-extrabold font-display text-4xl text-brand-ink">100%</p>
-                                <p class="text-sm font-bold text-brand-gray uppercase tracking-wider">Baby-Safe Material
-                                </p>
+                                class="absolute -bottom-10 -left-10 bg-white p-5 rounded-3xl shadow-xl border-2 border-brand-cyan/40 animate-float delay-300 hidden lg:flex items-center gap-4">
+                                <img src="{{ asset('images/brand/koala-hero.jpg') }}"
+                                     width="72"
+                                     height="72"
+                                     alt="Maskot Koala Kaeggie"
+                                     class="w-16 h-16 rounded-2xl object-cover bg-brand-surface border border-brand-pink-soft shrink-0">
+                                <div>
+                                    <p class="font-extrabold font-display text-2xl text-brand-pink-600 leading-none">100%</p>
+                                    <p class="text-xs font-bold text-brand-gray uppercase tracking-wider mt-1">Baby-Safe Material</p>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -327,11 +334,11 @@
 
             <div class="w-full overflow-hidden py-12 -my-4">
                 <section
-                    class="py-8 bg-brand-ink text-white border-y border-white/10 rotate-1 scale-110 transform origin-center shadow-2xl z-20 relative">
+                    class="py-6 bg-gradient-to-r from-brand-pink via-brand-pink-600 to-brand-pink text-white border-y-4 border-brand-cyan/70 rotate-1 scale-110 transform origin-center shadow-2xl z-20 relative">
                     <div class="marquee-container">
-                        <div class="marquee-content font-extrabold font-display text-4xl uppercase tracking-tight opacity-90">
-                            Magic Pillow • Hugging Pillow • Silicone Teether • Coloring Bolster • Baby-Safe Materials • Kaeggie Official •
-                            Magic Pillow • Hugging Pillow • Silicone Teether • Coloring Bolster • Baby-Safe Materials • Kaeggie Official •
+                        <div class="marquee-content font-extrabold font-display text-3xl sm:text-4xl uppercase tracking-tight">
+                            Magic Pillow <span class="text-brand-cyan mx-2">•</span> Hugging Pillow <span class="text-brand-cyan mx-2">•</span> Silicone Teether <span class="text-brand-cyan mx-2">•</span> Coloring Bolster <span class="text-brand-cyan mx-2">•</span> Baby-Safe Materials <span class="text-brand-cyan mx-2">•</span> Kaeggie Official <span class="text-brand-cyan mx-2">•</span>
+                            Magic Pillow <span class="text-brand-cyan mx-2">•</span> Hugging Pillow <span class="text-brand-cyan mx-2">•</span> Silicone Teether <span class="text-brand-cyan mx-2">•</span> Coloring Bolster <span class="text-brand-cyan mx-2">•</span> Baby-Safe Materials <span class="text-brand-cyan mx-2">•</span> Kaeggie Official <span class="text-brand-cyan mx-2">•</span>
                         </div>
                     </div>
                 </section>
@@ -387,7 +394,7 @@
                 </div>
             </section>
 
-            <section class="py-32 bg-brand-ink relative overflow-hidden group">
+            <section class="py-32 bg-gradient-to-br from-brand-pink-600 via-[#9f0052] to-[#165b33] relative overflow-hidden group">
                 <div
                     class="absolute inset-0 opacity-5 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjIiIGZpbGw9IiNGRkZGRkYiLz48L3N2Zz4=')] group-hover:scale-110 transition-transform duration-[3s]">
                 </div>

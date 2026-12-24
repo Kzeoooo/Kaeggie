@@ -15,6 +15,7 @@
         
         <div class="flex-grow">
             @include('layouts.navigation')
+            @include('layouts.partials.festive-theme')
 
             @isset($header)
                 <header class="bg-white/50 backdrop-blur-md shadow-sm border-b border-brand-gray-light/40 sticky top-20 z-40">
@@ -33,11 +34,11 @@
             </main>
         </div>
 
-        <footer class="bg-brand-ink text-white pt-20 pb-10 mt-auto border-t border-brand-cyan/30 relative overflow-hidden">
+        <footer class="bg-gradient-to-br from-[#5a1242] via-[#7a0040] to-[#114b3c] text-white pt-20 pb-10 mt-auto border-t-4 border-brand-cyan/60 relative overflow-hidden">
             
             
-            <div class="absolute top-0 left-0 w-64 h-64 bg-white/5 rounded-full blur-3xl -ml-20 -mt-20 pointer-events-none"></div>
-            <div class="absolute bottom-0 right-0 w-96 h-96 bg-brand-pink/10 rounded-full blur-3xl -mr-20 -mb-20 pointer-events-none"></div>
+            <div class="absolute top-0 left-0 w-72 h-72 bg-brand-cyan/15 rounded-full blur-3xl -ml-20 -mt-20 pointer-events-none"></div>
+            <div class="absolute bottom-0 right-0 w-96 h-96 bg-brand-pink/25 rounded-full blur-3xl -mr-20 -mb-20 pointer-events-none"></div>
 
             <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                 
