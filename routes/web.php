@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\ShippingSettingController as AdminShippingSetting
 use App\Http\Controllers\Admin\SizePresetController as AdminSizePresetController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\Admin\PromoEventController as AdminPromoEventController;
 use App\Http\Controllers\OrderController;
 
 Route::get('/', function () {
@@ -52,6 +53,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::resource('products', AdminProductController::class)->except(['show']);
     Route::resource('categories', AdminCategoryController::class)->except(['show']);
     Route::resource('size-presets', AdminSizePresetController::class)->except(['show']);
+    Route::resource('promo-events', AdminPromoEventController::class)->except(['show']);
+    Route::patch('promo-events/{promo_event}/toggle', [AdminPromoEventController::class, 'toggle'])->name('promo-events.toggle');
 
     Route::prefix('shipping')->name('shipping.')->group(function () {
         Route::get('settings', [AdminShippingSettingController::class, 'edit'])->name('settings.edit');
@@ -65,6 +68,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('orders/{order}', [AdminOrderController::class, 'show'])->name('orders.show');
     Route::get('orders/{order}/label', [AdminOrderController::class, 'label'])->name('orders.label');
     Route::post('orders/{order}/ship', [AdminOrderController::class, 'markShipped'])->name('orders.ship');
+    Route::patch('orders/{order}/trade-in', [AdminOrderController::class, 'updateTradeInStatus'])->name('orders.updateTradeInStatus');
     Route::patch('orders/{order}/status', [AdminOrderController::class, 'updateStatus'])->name('orders.updateStatus');
 });
 

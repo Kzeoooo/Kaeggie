@@ -35,6 +35,14 @@ class Order extends Model
         'tracking_number',
         'shipped_at',
         'shipping_actual_cost',
+        'promo_event_id',
+        'promo_event_name',
+        'promo_event_type',
+        'discount_amount',
+        'trade_in_image_path',
+        'trade_in_status',
+        'trade_in_notes',
+        'motif_note',
         'payment_method',
         'payment_status',
         'payment_reference',
@@ -54,6 +62,7 @@ class Order extends Model
         'shipping_chargeable_kg' => 'integer',
         'shipping_cost' => 'integer',
         'shipping_actual_cost' => 'integer',
+        'discount_amount' => 'integer',
         'shipped_at' => 'datetime',
         'expires_at' => 'datetime',
         'paid_at' => 'datetime',
@@ -77,5 +86,15 @@ class Order extends Model
     public function latestPayment(): HasOne
     {
         return $this->hasOne(Payment::class)->latestOfMany();
+    }
+
+    public function promoEvent(): BelongsTo
+    {
+        return $this->belongsTo(PromoEvent::class);
+    }
+
+    public function getTradeInImageUrlAttribute(): ?string
+    {
+        return PromoEvent::resolveTradeInUrl($this->trade_in_image_path);
     }
 }

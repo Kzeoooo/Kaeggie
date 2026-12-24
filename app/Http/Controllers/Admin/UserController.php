@@ -14,11 +14,17 @@ class UserController extends Controller
 
         if ($request->filled('q')) {
             $q = $request->q;
-            $query->where('name', 'like', "%{$q}%")
-                  ->orWhere('email', 'like', "%{$q}%");
+            $query->where(function ($sub) use ($q) {
+                $sub->where('name', 'like', "%{$q}%")
+                    ->orWhere('email', 'like', "%{$q}%");
+            });
         }
 
-        $users = $query->paginate(20)->appends($request->only('q'));
+        if ($request->filled('role') && in_array($request->role, ['admin', 'user'], true)) {
+            $query->where('role', $request->role);
+        }
+
+        $users = $query->paginate(20)->appends($request->only('q', 'role'));
 
         return view('admin.users.index', compact('users'));
     }

@@ -27,20 +27,19 @@ class ProductSeederTest extends TestCase
             $product = Product::where('slug', 'hugging-pillow')->first();
             $this->assertNotNull($product);
             $this->assertSame(5, $product->variants()->count());
-            $this->assertDatabaseHas('product_variants', [
-                'product_id' => $product->id,
-                'name' => 'S',
-                'flat_width_cm' => 13,
-                'flat_length_cm' => 30,
-                'age_recommendation' => 'Newborn - 1 tahun',
-            ]);
-            $this->assertDatabaseHas('product_variants', [
-                'product_id' => $product->id,
-                'name' => 'XXL',
-                'flat_width_cm' => null,
-                'flat_length_cm' => null,
-                'age_recommendation' => null,
-            ]);
+            $variantS = $product->variants()->where('name', 'S')->firstOrFail();
+            $this->assertNotNull($variantS->size_preset_id);
+            $this->assertFalse($variantS->custom_specs);
+            $this->assertSame(13, $variantS->effective_flat_width_cm);
+            $this->assertSame(30, $variantS->effective_flat_length_cm);
+            $this->assertSame('Newborn - 1 tahun', $variantS->effective_age_recommendation);
+
+            $variantXxl = $product->variants()->where('name', 'XXL')->firstOrFail();
+            $this->assertNotNull($variantXxl->size_preset_id);
+            $this->assertFalse($variantXxl->custom_specs);
+            $this->assertNull($variantXxl->effective_flat_width_cm);
+            $this->assertNull($variantXxl->effective_flat_length_cm);
+            $this->assertNull($variantXxl->effective_age_recommendation);
         } finally {
             $this->app['env'] = $originalEnv;
         }

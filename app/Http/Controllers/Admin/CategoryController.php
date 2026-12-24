@@ -23,7 +23,7 @@ class CategoryController extends Controller
     public function store(CategoryRequest $request)
     {
         $data = $request->validated();
-        $data['slug'] = $data['slug'] ?? Str::slug($data['name']);
+        $data['slug'] = Str::slug(! empty($data['slug']) ? $data['slug'] : $data['name']);
         Category::create($data);
         return redirect()->route('admin.categories.index')->with('success','Category created');
     }
@@ -36,7 +36,7 @@ class CategoryController extends Controller
     public function update(CategoryRequest $request, Category $category)
     {
         $data = $request->validated();
-        $data['slug'] = $data['slug'] ?? Str::slug($data['name']);
+        $data['slug'] = Str::slug(! empty($data['slug']) ? $data['slug'] : $data['name']);
         $category->update($data);
         return redirect()->route('admin.categories.index')->with('success','Category updated');
     }

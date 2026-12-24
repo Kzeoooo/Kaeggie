@@ -96,6 +96,16 @@
                                         <td colspan="3" class="pt-6 text-right text-brand-gray">Subtotal</td>
                                         <td class="pt-6 text-right font-bold text-brand-ink tabular-nums">{{ \App\Support\Money::idr($order->subtotal ?: $order->total) }}</td>
                                     </tr>
+                                    @if((int) ($order->discount_amount ?? 0) > 0)
+                                        <tr>
+                                            <td colspan="3" class="pt-2 text-right text-emerald-700 font-semibold">
+                                                Diskon Event{{ $order->promo_event_name ? ' (' . $order->promo_event_name . ')' : '' }}
+                                            </td>
+                                            <td class="pt-2 text-right font-bold text-emerald-700 tabular-nums">
+                                                -{{ \App\Support\Money::idr($order->discount_amount) }}
+                                            </td>
+                                        </tr>
+                                    @endif
                                     <tr>
                                         <td colspan="3" class="pt-2 text-right text-brand-gray">
                                             Shipping ({{ $order->shipping_courier ?: 'JNE' }} {{ $order->shipping_service ?: 'REG' }})
@@ -124,6 +134,123 @@
                                 </tfoot>
                             </table>
                         </div>
+                    </div>
+
+                    @if($order->promo_event_id || $order->promo_event_name || $order->trade_in_image_path || $order->motif_note)
+                        <div class="bg-white border border-brand-gray-light/40 rounded-3xl p-8 shadow-sm space-y-5">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
+                                <h3 class="text-lg font-bold font-display text-brand-ink">Promo Event &amp; Verifikasi Trade-In</h3>
+                                @if($order->promo_event_name)
+                                    <span class="px-3 py-1 rounded-full bg-brand-pink-soft text-brand-pink-600 text-xs font-bold">
+                                        {{ $order->promo_event_name }}
+                                    </span>
+                                @endif
+                            </div>
+
+                            @if($order->motif_note)
+                                <div class="p-4 rounded-2xl bg-brand-surface border border-brand-gray-light/40 text-sm">
+                                    <p class="text-xs font-bold uppercase tracking-wider text-brand-gray mb-1">Catatan Pilihan Motif</p>
+                                    <p class="text-brand-ink">{{ $order->motif_note }}</p>
+                                </div>
+                            @endif
+
+                            @if($order->trade_in_image_path)
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                                    <div class="space-y-2">
+                                        <p class="text-xs font-bold uppercase tracking-wider text-brand-gray">Foto Bantal Lama (Trade-In)</p>
+                                        <a href="{{ $order->trade_in_image_url }}" target="_blank" class="block rounded-2xl overflow-hidden border border-stone-200 bg-stone-50">
+                                            <img src="{{ $order->trade_in_image_url }}" alt="Foto bantal trade-in" class="w-full max-h-64 object-contain">
+                                        </a>
+                                    </div>
+
+                                    <form method="POST" action="{{ route('admin.orders.updateTradeInStatus', $order) }}" class="space-y-4">
+                                        @csrf
+                                        @method('PATCH')
+                                        <div>
+                                            <label class="block text-xs font-bold text-brand-ink mb-1">Status Verifikasi Trade-In</label>
+                                            <select name="trade_in_status" class="w-full rounded-xl border-stone-300 bg-white text-sm text-brand-ink focus:border-brand-pink focus:ring-brand-pink/20">
+                                                <option value="pending" {{ ($order->trade_in_status ?? 'pending') === 'pending' ? 'selected' : '' }}>Menunggu Verifikasi</option>
+                                                <option value="approved" {{ $order->trade_in_status === 'approved' ? 'selected' : '' }}>Disetujui</option>
+                                                <option value="rejected" {{ $order->trade_in_status === 'rejected' ? 'selected' : '' }}>Ditolak</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-bold text-brand-ink mb-1">Catatan Admin (Opsional)</label>
+                                            <textarea name="trade_in_notes" rows="2" class="w-full rounded-xl border-stone-300 bg-white text-sm text-brand-ink focus:border-brand-pink focus:ring-brand-pink/20">{{ old('trade_in_notes', $order->trade_in_notes) }}</textarea>
+                                        </div>
+                                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-pink-600 text-white text-sm font-semibold hover:bg-brand-ink transition-colors">
+                                            Simpan Verifikasi
+                                        </button>
+                                    </form>
+                                </div>
+                            @endif
+                        </div>
+                    @endif
+
+                    <div class="bg-white border border-brand-gray-light/40 rounded-3xl p-8 shadow-sm space-y-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
+                            <h3 class="text-lg font-bold font-display text-brand-ink">Pengiriman Manual (JNE)</h3>
+                            <a href="{{ route('admin.orders.label', $order) }}" target="_blank"
+                               class="inline-flex items-center px-4 py-2 rounded-xl bg-brand-surface border border-stone-300 text-xs font-semibold text-brand-pink-600 hover:border-brand-pink transition-colors">
+                                Cetak Label &rarr;
+                            </a>
+                        </div>
+
+                        @if($order->tracking_number)
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm bg-green-50 border border-green-200 rounded-2xl p-4">
+                                <div>
+                                    <span class="block text-xs text-green-800 font-semibold uppercase">Nomor Resi</span>
+                                    <span class="font-mono font-bold text-green-900">{{ $order->tracking_number }}</span>
+                                </div>
+                                <div>
+                                    <span class="block text-xs text-green-800 font-semibold uppercase">Tanggal Kirim</span>
+                                    <span class="font-semibold text-green-900">{{ $order->shipped_at ? $order->shipped_at->format('d M Y') : '-' }}</span>
+                                </div>
+                                <div>
+                                    <span class="block text-xs text-green-800 font-semibold uppercase">Ongkir Aktual</span>
+                                    <span class="font-semibold text-green-900 tabular-nums">{{ $order->shipping_actual_cost !== null ? \App\Support\Money::idr($order->shipping_actual_cost) : '-' }}</span>
+                                </div>
+                            </div>
+                        @endif
+
+                        @if(session('success'))
+                            <div class="p-3 rounded-xl bg-green-50 border border-green-200 text-green-800 text-sm font-medium">{{ session('success') }}</div>
+                        @endif
+                        @if($errors->any())
+                            <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{{ $errors->first() }}</div>
+                        @endif
+
+                        <form method="POST" action="{{ route('admin.orders.ship', $order) }}" class="space-y-4">
+                            @csrf
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-brand-ink mb-1">Nomor Resi *</label>
+                                    <input type="text" name="tracking_number" required
+                                           value="{{ old('tracking_number', $order->tracking_number) }}"
+                                           placeholder="Contoh: JNE1234567890"
+                                           class="w-full rounded-xl border-stone-300 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-brand-ink mb-1">Tanggal Kirim *</label>
+                                    <input type="date" name="shipped_at" required
+                                           value="{{ old('shipped_at', $order->shipped_at?->format('Y-m-d') ?? now()->format('Y-m-d')) }}"
+                                           class="w-full rounded-xl border-stone-300 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-brand-ink mb-1">Ongkir Sebenarnya di Gerai (Opsional)</label>
+                                    <input type="number" name="shipping_actual_cost" min="0" step="1"
+                                           value="{{ old('shipping_actual_cost', $order->shipping_actual_cost) }}"
+                                           placeholder="Rupiah"
+                                           class="w-full rounded-xl border-stone-300 text-sm tabular-nums">
+                                </div>
+                            </div>
+                            <div class="flex justify-end">
+                                <button type="submit"
+                                        class="px-8 py-3 rounded-2xl bg-brand-pink-600 text-white text-sm font-semibold hover:bg-brand-ink transition-colors shadow-sm">
+                                    Tandai Dikirim
+                                </button>
+                            </div>
+                        </form>
                     </div>
                 </div>
 
@@ -195,61 +322,6 @@
                                 <p class="text-xs text-brand-gray mt-1">Member since {{ $order->user->created_at->format('Y') }}</p>
                             </div>
                         </div>
-                    </div>
-
-                    <div class="bg-white border border-brand-gray-light/40 rounded-3xl p-6 shadow-sm space-y-4">
-                        <div class="flex items-center justify-between gap-2 border-b border-gray-100 pb-2">
-                            <h4 class="font-bold text-brand-gray uppercase text-xs tracking-wider">Pengiriman Manual (JNE)</h4>
-                            <a href="{{ route('admin.orders.label', $order) }}" target="_blank"
-                               class="text-xs font-semibold text-brand-pink-600 hover:underline">
-                                Cetak Label &rarr;
-                            </a>
-                        </div>
-
-                        @if($order->tracking_number)
-                            <div class="text-sm space-y-1.5 bg-green-50 border border-green-200 rounded-xl p-3">
-                                <p><span class="text-green-800 font-semibold">Resi:</span> <span class="font-mono font-bold text-green-900">{{ $order->tracking_number }}</span></p>
-                                <p><span class="text-green-800 font-semibold">Tgl Kirim:</span> {{ $order->shipped_at ? $order->shipped_at->format('d M Y') : '-' }}</p>
-                                @if($order->shipping_actual_cost !== null)
-                                    <p><span class="text-green-800 font-semibold">Ongkir Aktual:</span> {{ \App\Support\Money::idr($order->shipping_actual_cost) }}</p>
-                                @endif
-                            </div>
-                        @endif
-
-                        @if(session('success'))
-                            <div class="p-3 rounded-xl bg-green-50 border border-green-200 text-green-800 text-xs font-medium">{{ session('success') }}</div>
-                        @endif
-                        @if($errors->any())
-                            <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs">{{ $errors->first() }}</div>
-                        @endif
-
-                        <form method="POST" action="{{ route('admin.orders.ship', $order) }}" class="space-y-3">
-                            @csrf
-                            <div>
-                                <label class="block text-xs font-semibold text-brand-ink mb-1">Nomor Resi *</label>
-                                <input type="text" name="tracking_number" required
-                                       value="{{ old('tracking_number', $order->tracking_number) }}"
-                                       placeholder="Contoh: JNE1234567890"
-                                       class="w-full rounded-xl border-stone-300 text-sm">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-brand-ink mb-1">Tanggal Kirim *</label>
-                                <input type="date" name="shipped_at" required
-                                       value="{{ old('shipped_at', $order->shipped_at?->format('Y-m-d') ?? now()->format('Y-m-d')) }}"
-                                       class="w-full rounded-xl border-stone-300 text-sm">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-brand-ink mb-1">Ongkir Sebenarnya di Gerai (Opsional)</label>
-                                <input type="number" name="shipping_actual_cost" min="0" step="1"
-                                       value="{{ old('shipping_actual_cost', $order->shipping_actual_cost) }}"
-                                       placeholder="Rupiah"
-                                       class="w-full rounded-xl border-stone-300 text-sm tabular-nums">
-                            </div>
-                            <button type="submit"
-                                    class="w-full py-2.5 rounded-2xl bg-brand-pink-600 text-white text-sm font-semibold hover:bg-brand-ink transition-colors">
-                                Tandai Dikirim
-                            </button>
-                        </form>
                     </div>
 
                     <div class="bg-white border border-brand-gray-light/40 rounded-3xl p-6 shadow-sm">

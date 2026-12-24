@@ -387,8 +387,8 @@ class AdminProductVariantTest extends TestCase
         $this->actingAs($admin)
             ->get('/admin/products/' . $product->id . '/edit')
             ->assertOk()
-            ->assertSee('Lainnya (isi manual)')
             ->assertSee('Atur di menu Ukuran')
-            ->assertSee('Custom M');
+            ->assertDontSee('Lainnya (isi manual)')
+            ->assertDontSee('Nama Varian');
     }
 }

@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\Rating;
 use App\Services\CurrencyService;
+use App\Services\PromoService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -38,6 +39,9 @@ class ProductController extends Controller
         $apiStatus = $result['success'] ? 'success' : 'failed';
         $errorMessage = $result['message'];
 
+        $activeEvents = app(PromoService::class)->activeEvents();
+        $activeUnitPromo = $activeEvents->firstWhere('type', \App\Models\PromoEvent::TYPE_UNIT_PROMO);
+
         foreach ($products as $product) {
             $product->converted_price = $product->price_from * $rate;
             $product->converted_price_to = $product->price_to * $rate;
@@ -49,7 +53,9 @@ class ProductController extends Controller
             'currency',
             'rate',
             'apiStatus',
-            'errorMessage'
+            'errorMessage',
+            'activeEvents',
+            'activeUnitPromo'
         ));
     }
 

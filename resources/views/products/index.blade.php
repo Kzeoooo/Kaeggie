@@ -99,10 +99,27 @@
                              class="w-full h-full object-contain group-hover:scale-110 transition-transform duration-700 ease-in-out">
 
                         @if($product->category)
-                            <div class="absolute top-4 left-4">
+                            <div class="absolute top-4 left-4 flex flex-col items-start gap-1.5">
                                 <span class="px-3 py-1 bg-brand-cyan-soft/95 backdrop-blur-sm border border-brand-cyan/30 rounded-full text-[10px] font-bold uppercase tracking-wider text-brand-ink shadow-sm">
                                     {{ $product->category->name }}
                                 </span>
+                                @if(isset($activeEvents) && $activeEvents->isNotEmpty())
+                                    @foreach($activeEvents->take(2) as $evt)
+                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-sm
+                                            {{ $evt->type === 'pay1get3' ? 'bg-brand-pink-600 text-white' : ($evt->type === 'trade_in' ? 'bg-brand-ink text-white' : 'bg-brand-pink-soft text-brand-pink-600 border border-brand-pink/20') }}">
+                                            {{ $evt->badge_label }}
+                                        </span>
+                                    @endforeach
+                                @endif
+                            </div>
+                        @elseif(isset($activeEvents) && $activeEvents->isNotEmpty())
+                            <div class="absolute top-4 left-4 flex flex-col items-start gap-1.5">
+                                @foreach($activeEvents->take(2) as $evt)
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-sm
+                                        {{ $evt->type === 'pay1get3' ? 'bg-brand-pink-600 text-white' : ($evt->type === 'trade_in' ? 'bg-brand-ink text-white' : 'bg-brand-pink-soft text-brand-pink-600 border border-brand-pink/20') }}">
+                                        {{ $evt->badge_label }}
+                                    </span>
+                                @endforeach
                             </div>
                         @endif
                     </a>
@@ -114,9 +131,20 @@
                             </a>
                         </h3>
 
+                        @php
+                            $promoPriceFrom = isset($activeUnitPromo) && $activeUnitPromo
+                                ? app(\App\Services\PromoService::class)->discountedUnitPrice((int) $product->price_from, $activeUnitPromo)
+                                : (int) $product->price_from;
+                            $hasUnitDiscount = $promoPriceFrom < (int) $product->price_from;
+                        @endphp
                         <p class="text-xl font-extrabold text-brand-pink-600 mb-2 tabular-nums">
                             @if(($currency ?? 'IDR') === 'IDR')
-                                {{ $product->price_from !== $product->price_to ? 'Mulai dari ' : '' }}Rp {{ number_format($product->price_from, 0, ',', '.') }}
+                                @if($hasUnitDiscount)
+                                    <span class="block text-xs font-medium text-brand-gray line-through">
+                                        Rp {{ number_format($product->price_from, 0, ',', '.') }}
+                                    </span>
+                                @endif
+                                {{ $product->price_from !== $product->price_to ? 'Mulai dari ' : '' }}Rp {{ number_format($promoPriceFrom, 0, ',', '.') }}
                             @else
                                 {{ $product->price_from !== $product->price_to ? 'Mulai dari ' : '' }}{{ $currency }} {{ number_format($product->converted_price, 2) }}
                             @endif

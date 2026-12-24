@@ -25,6 +25,9 @@
                     <x-nav-link :href="route('admin.size-presets.index')" :active="request()->routeIs('admin.size-presets.*')" class="text-brand-ink hover:text-brand-pink-600 active:text-brand-pink-600 font-medium text-base">
                         {{ __('Ukuran') }}
                     </x-nav-link>
+                    <x-nav-link :href="route('admin.promo-events.index')" :active="request()->routeIs('admin.promo-events.*')" class="text-brand-ink hover:text-brand-pink-600 active:text-brand-pink-600 font-medium text-base">
+                        {{ __('Event / Promo') }}
+                    </x-nav-link>
                     <x-nav-link :href="route('admin.shipping.settings.edit')" :active="request()->routeIs('admin.shipping.*')" class="text-brand-ink hover:text-brand-pink-600 active:text-brand-pink-600 font-medium text-base">
                         {{ __('Ongkir') }}
                     </x-nav-link>
@@ -104,6 +107,9 @@
                             </x-dropdown-link>
                             <x-dropdown-link :href="route('admin.size-presets.index')">
                                 {{ __('Ukuran') }}
+                            </x-dropdown-link>
+                            <x-dropdown-link :href="route('admin.promo-events.index')">
+                                {{ __('Event / Promo') }}
                             </x-dropdown-link>
                             <x-dropdown-link :href="route('admin.shipping.settings.edit')">
                                 {{ __('Ongkir') }}
@@ -222,6 +228,9 @@
                     </x-responsive-nav-link>
                     <x-responsive-nav-link :href="route('admin.size-presets.index')" :active="request()->routeIs('admin.size-presets.*')">
                         {{ __('Ukuran') }}
+                    </x-responsive-nav-link>
+                    <x-responsive-nav-link :href="route('admin.promo-events.index')" :active="request()->routeIs('admin.promo-events.*')">
+                        {{ __('Event / Promo') }}
                     </x-responsive-nav-link>
                     <x-responsive-nav-link :href="route('admin.shipping.settings.edit')" :active="request()->routeIs('admin.shipping.*')">
                         {{ __('Ongkir') }}

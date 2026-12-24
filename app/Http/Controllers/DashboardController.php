@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 use App\Services\CartSummary;
 use App\Services\CurrencyService;
+use App\Services\PromoService;
 
 class DashboardController extends Controller
 {
@@ -77,6 +78,7 @@ class DashboardController extends Controller
             }
 
             $cartCount = app(CartSummary::class)->fromSession($request)['total_qty'];
+            $activeEvents = app(PromoService::class)->activeEvents();
 
             return view('dashboard', [
                 'mode'            => $mode,
@@ -84,6 +86,7 @@ class DashboardController extends Controller
                 'popularProducts' => $popularProducts,
                 'bannerProduct'   => $bannerProduct,
                 'cartCount'       => $cartCount,
+                'activeEvents'    => $activeEvents,
                 'search'          => $search,
                 'currency'        => $currency,
                 'rate'            => $rate,

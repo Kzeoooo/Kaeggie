@@ -273,6 +273,28 @@
                         @endif
                     </div>
                 @endif
+                @if($order->promo_event_name || $order->trade_in_image_path)
+                    <div class="mt-3 p-3 rounded-xl bg-brand-surface border border-brand-gray-light/40 text-xs space-y-1.5">
+                        @if($order->promo_event_name)
+                            <p class="font-bold text-brand-ink">Promo Event: <span class="text-brand-pink-600">{{ $order->promo_event_name }}</span></p>
+                        @endif
+                        @if($order->motif_note)
+                            <p class="text-brand-gray">Catatan Motif: {{ $order->motif_note }}</p>
+                        @endif
+                        @if($order->trade_in_image_path)
+                            @php
+                                $tiLabels = ['pending' => 'Menunggu Verifikasi', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'];
+                            @endphp
+                            <p class="text-brand-gray">Status Trade-In: <span class="font-semibold text-brand-ink">{{ $tiLabels[$order->trade_in_status ?? 'pending'] ?? 'Menunggu Verifikasi' }}</span></p>
+                            @if($order->trade_in_notes)
+                                <p class="text-brand-gray">Catatan: {{ $order->trade_in_notes }}</p>
+                            @endif
+                            <a href="{{ $order->trade_in_image_url }}" target="_blank" class="inline-block mt-1">
+                                <img src="{{ $order->trade_in_image_url }}" alt="Foto bantal trade-in" class="w-16 h-16 rounded-lg object-cover border border-stone-200">
+                            </a>
+                        @endif
+                    </div>
+                @endif
             </div>
         </div>
 
@@ -321,6 +343,16 @@
                                 {{ \App\Support\Money::idr($order->subtotal) }}
                             </td>
                         </tr>
+                        @if((int) ($order->discount_amount ?? 0) > 0)
+                        <tr>
+                            <td colspan="3" class="px-4 py-1 text-right text-xs font-semibold text-emerald-700">
+                                Diskon Event{{ $order->promo_event_name ? ' (' . $order->promo_event_name . ')' : '' }}
+                            </td>
+                            <td class="px-4 py-1 text-right font-semibold text-emerald-700 tabular-nums">
+                                -{{ \App\Support\Money::idr($order->discount_amount) }}
+                            </td>
+                        </tr>
+                        @endif
                         <tr>
                             <td colspan="3" class="px-4 py-1 text-right text-xs text-brand-gray">
                                 Ongkir {{ $order->shipping_courier ?: 'JNE' }} {{ $order->shipping_service ?: 'REG' }}

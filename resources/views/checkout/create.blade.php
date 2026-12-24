@@ -23,10 +23,20 @@
             loadingRates: false,
             rateError: '',
             subtotal: @js((int) $total),
+            promoEvents: @js($promoEvents ?? []),
+            selectedPromoId: @js((string) old('promo_event_id', '')),
+            tradeInPreview: null,
             debounceTimer: null,
             csrfToken: @js(csrf_token()),
             areasUrl: @js(route('shipping.areas')),
             ratesUrl: @js(route('shipping.rates')),
+            get selectedPromo() {
+                if (!this.selectedPromoId) return null;
+                return this.promoEvents.find(e => String(e.id) === String(this.selectedPromoId)) || null;
+            },
+            get discountAmount() {
+                return this.selectedPromo ? Number(this.selectedPromo.discount_amount || 0) : 0;
+            },
             get selectedRate() {
                 if (!this.selectedService) return null;
                 return this.rates.find(r => r.service_code === this.selectedService) || null;
@@ -35,7 +45,17 @@
                 return this.selectedRate ? Number(this.selectedRate.price) : 0;
             },
             get grandTotal() {
-                return this.subtotal + this.shippingCost;
+                return Math.max(0, this.subtotal - this.discountAmount) + this.shippingCost;
+            },
+            serviceLabel(opt) {
+                if (!opt) return '';
+                const courier = String(opt.courier_name || 'JNE').trim();
+                const service = String(opt.service_name || '').trim();
+                if (!service) return courier;
+                if (service.toLowerCase().startsWith(courier.toLowerCase())) {
+                    return service;
+                }
+                return `${courier} ${service}`;
             },
             onAreaInput() {
                 this.areaId = '';
@@ -128,7 +148,7 @@
                 }
             }
          }">
-        <form method="POST" action="{{ route('checkout.store') }}">
+        <form method="POST" action="{{ route('checkout.store') }}" enctype="multipart/form-data">
             @csrf
             <input type="hidden" name="destination_area_id" :value="areaId">
             <input type="hidden" name="destination_area_name" :value="areaName">
@@ -216,8 +236,7 @@
                                                            @change="selectedService = opt.service_code"
                                                            class="text-brand-pink-600 focus:ring-brand-pink">
                                                     <div class="text-sm">
-                                                        <span class="font-bold text-brand-ink" x-text="`${opt.courier_name} ${opt.service_name}`"></span>
-                                                        <span class="text-xs text-brand-gray ml-1" x-show="opt.etd" x-text="`(${opt.etd})`"></span>
+                                                        <span class="font-bold text-brand-ink" x-text="serviceLabel(opt)"></span>
                                                     </div>
                                                 </div>
                                                 <span class="text-sm font-bold text-brand-pink-600 tabular-nums"
@@ -239,6 +258,86 @@
                             </div>
                         </div>
                     </div>
+
+                    <template x-if="promoEvents.length > 0">
+                        <div class="bg-white p-6 sm:p-8 rounded-3xl border border-brand-gray-light/40 shadow-sm space-y-4">
+                            <div>
+                                <h2 class="text-xl font-bold font-display text-brand-ink flex items-center gap-2">
+                                    <span class="px-2.5 py-0.5 bg-brand-pink-soft text-brand-pink-600 rounded-xl text-xs font-bold uppercase tracking-wider">Event</span>
+                                    Pilih Promo (Opsional)
+                                </h2>
+                                <p class="text-sm text-brand-gray mt-1">Pilih satu promo event yang sedang aktif untuk pesanan ini.</p>
+                            </div>
+
+                            <div class="space-y-2.5">
+                                <label class="flex items-center justify-between gap-3 p-3.5 rounded-2xl border cursor-pointer transition-colors"
+                                       :class="!selectedPromoId ? 'border-brand-pink bg-brand-surface' : 'border-stone-200 hover:bg-stone-50'">
+                                    <span class="flex items-center gap-3">
+                                        <input type="radio" name="promo_event_id" value="" x-model="selectedPromoId"
+                                               class="text-brand-pink-600 focus:ring-brand-pink">
+                                        <span class="text-sm font-semibold text-brand-ink">Tanpa Promo</span>
+                                    </span>
+                                    <span class="text-xs text-brand-gray">Harga normal</span>
+                                </label>
+
+                                <template x-for="evt in promoEvents" :key="evt.id">
+                                    <label class="flex items-start justify-between gap-3 p-3.5 rounded-2xl border transition-colors"
+                                           :class="evt.eligible === false
+                                                ? 'border-stone-200 bg-stone-50 opacity-75 cursor-not-allowed'
+                                                : (String(selectedPromoId) === String(evt.id) ? 'border-brand-pink bg-brand-pink-soft/50 cursor-pointer' : 'border-stone-200 hover:bg-stone-50 cursor-pointer')">
+                                        <span class="flex items-start gap-3">
+                                            <input type="radio" name="promo_event_id" :value="String(evt.id)" x-model="selectedPromoId"
+                                                   :disabled="evt.eligible === false"
+                                                   class="mt-0.5 text-brand-pink-600 focus:ring-brand-pink disabled:cursor-not-allowed">
+                                            <span>
+                                                <span class="flex flex-wrap items-center gap-2">
+                                                    <span class="text-sm font-bold text-brand-ink" x-text="evt.name"></span>
+                                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-brand-pink-600 text-white" x-text="evt.badge_label"></span>
+                                                </span>
+                                                <span class="block text-xs text-brand-gray mt-0.5" x-text="evt.description || evt.summary"></span>
+                                                <span x-show="evt.eligible === false && evt.ineligible_reason"
+                                                      class="block text-xs font-semibold text-amber-700 mt-1"
+                                                      x-text="evt.ineligible_reason"></span>
+                                            </span>
+                                        </span>
+                                        <span class="text-sm font-bold whitespace-nowrap tabular-nums"
+                                              :class="evt.eligible === false ? 'text-stone-400' : 'text-emerald-700'"
+                                              x-text="evt.eligible === false ? 'Min. 3 pcs' : (evt.discount_amount > 0 ? '-Rp ' + Number(evt.discount_amount).toLocaleString('id-ID') : evt.summary)"></span>
+                                    </label>
+                                </template>
+                            </div>
+
+                            {{-- Upload Foto Wajib untuk Trade-In --}}
+                            <template x-if="selectedPromo && selectedPromo.requires_trade_in_photo">
+                                <div class="rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-3">
+                                    <div>
+                                        <p class="text-sm font-bold text-amber-900">Wajib: Foto Bantal Lama (Trade-In)</p>
+                                        <p class="text-xs text-amber-800 mt-0.5">Unggah foto bantal yang ingin ditukar (JPG, PNG, atau WebP, maks. 5 MB). Admin akan memverifikasi foto di halaman pesanan.</p>
+                                    </div>
+                                    <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+                                        <template x-if="tradeInPreview">
+                                            <img :src="tradeInPreview" alt="Preview bantal lama" class="w-20 h-20 rounded-xl object-cover border border-amber-200 bg-white shrink-0">
+                                        </template>
+                                        <input type="file" name="trade_in_image" accept="image/jpeg,image/png,image/webp" required
+                                               @change="const f = $event.target.files[0]; tradeInPreview = f ? URL.createObjectURL(f) : null;"
+                                               class="block w-full text-xs text-amber-900 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-brand-pink-600 file:text-white hover:file:bg-brand-ink">
+                                    </div>
+                                    @error('trade_in_image')
+                                        <p class="text-xs font-semibold text-red-600">{{ $message }}</p>
+                                    @enderror
+                                </div>
+                            </template>
+
+                            {{-- Catatan Pilihan Motif (Opsional) untuk Pay 1 Get 3 --}}
+                            <template x-if="selectedPromo && selectedPromo.type === 'pay1get3'">
+                                <div class="rounded-2xl border border-brand-gray-light/40 bg-brand-surface p-4 space-y-2">
+                                    <label class="block text-xs font-bold text-brand-ink">Catatan Pilihan Motif (Opsional)</label>
+                                    <textarea name="motif_note" rows="2" placeholder="Contoh: Mix motif Koala, Cloud, dan Sage jika tersedia."
+                                              class="w-full rounded-xl border-stone-300 bg-white text-sm text-stone-900 focus:border-brand-pink focus:ring-brand-pink/20">{{ old('motif_note') }}</textarea>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
 
                     <div class="bg-white p-6 sm:p-8 rounded-3xl border border-brand-gray-light/40 shadow-sm">
                         <h2 class="text-xl font-bold font-display text-brand-ink mb-2 flex items-center gap-2">
@@ -340,12 +439,15 @@
                                 <span>Subtotal</span>
                                 <span class="tabular-nums">{{ \App\Support\Money::idr($total) }}</span>
                             </div>
+                            <template x-if="discountAmount > 0">
+                                <div class="flex justify-between text-emerald-700 text-sm font-semibold">
+                                    <span x-text="selectedPromo ? `Diskon (${selectedPromo.badge_label})` : 'Diskon'">Diskon</span>
+                                    <span class="tabular-nums" x-text="'-Rp ' + discountAmount.toLocaleString('id-ID')"></span>
+                                </div>
+                            </template>
                             <div class="flex justify-between items-start text-brand-gray text-sm gap-2">
                                 <div>
-                                    <span x-text="selectedRate ? `Ongkir ${selectedRate.courier_name} ${selectedRate.service_name}` : 'Ongkos Kirim'">Ongkos Kirim</span>
-                                    <template x-if="selectedRate && selectedRate.etd">
-                                        <span class="block text-[11px] text-brand-gray" x-text="`Estimasi ${selectedRate.etd}`"></span>
-                                    </template>
+                                    <span x-text="selectedRate ? `Ongkir ${serviceLabel(selectedRate)}` : 'Ongkos Kirim'">Ongkos Kirim</span>
                                 </div>
                                 <span class="text-brand-pink-600 font-medium tabular-nums shrink-0"
                                       x-text="loadingRates ? '...' : (selectedRate ? 'Rp ' + shippingCost.toLocaleString('id-ID') : 'Pilih tujuan')">

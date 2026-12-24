@@ -83,8 +83,20 @@ class MidtransService
         }
 
         if (! empty($itemDetails)) {
+            $discountAmount = (int) ($order->discount_amount ?? 0);
+            if ($discountAmount > 0) {
+                $discountAmount = min($itemsSubtotal, $discountAmount);
+                $label = 'Diskon ' . ($order->promo_event_name ?: 'Event');
+                $itemDetails[] = [
+                    'id' => 'DISCOUNT-' . ($order->promo_event_id ?: 'PROMO'),
+                    'price' => -$discountAmount,
+                    'quantity' => 1,
+                    'name' => Str::limit($label, 50, ''),
+                ];
+            }
+
             $shippingCost = (int) $order->shipping_cost;
-            $grossAmount = $itemsSubtotal + $shippingCost;
+            $grossAmount = max(0, $itemsSubtotal - $discountAmount) + $shippingCost;
             if ($shippingCost > 0) {
                 $courier = $order->shipping_courier ?: 'JNE';
                 $service = $order->shipping_service ?: 'REG';

@@ -193,4 +193,29 @@ class AdminManagementTest extends TestCase
             ->assertSee('Sudah Dibayar (Paid)')
             ->assertSee('qris');
     }
+
+    public function test_admin_can_filter_users_by_role_and_search(): void
+    {
+        $admin = User::factory()->admin()->create(['name' => 'Bos Admin', 'email' => 'bos@kaeggie.test']);
+        $otherAdmin = User::factory()->admin()->create(['name' => 'Staf Admin', 'email' => 'staf@kaeggie.test']);
+        $customer = User::factory()->create(['name' => 'Siti Pembeli', 'email' => 'siti@kaeggie.test']);
+
+        $this->actingAs($admin)
+            ->get('/admin/users?role=user')
+            ->assertOk()
+            ->assertSee($customer->email)
+            ->assertDontSee($otherAdmin->email);
+
+        $this->actingAs($admin)
+            ->get('/admin/users?role=admin')
+            ->assertOk()
+            ->assertSee($otherAdmin->email)
+            ->assertDontSee($customer->email);
+
+        $this->actingAs($admin)
+            ->get('/admin/users?q=kaeggie.test&role=user')
+            ->assertOk()
+            ->assertSee($customer->email)
+            ->assertDontSee($otherAdmin->email);
+    }
 }

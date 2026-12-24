@@ -14,7 +14,8 @@ class BiteshipService
 {
     public const AREA_CACHE_TTL_SECONDS = 86400; // 1 hari
     public const RATES_CACHE_TTL_SECONDS = 600;  // 10 menit
-    public const HTTP_TIMEOUT_SECONDS = 5;
+    public const HTTP_TIMEOUT_SECONDS = 20;
+    public const HTTP_CONNECT_TIMEOUT_SECONDS = 15;
 
     private function apiKey(): string
     {
@@ -43,6 +44,29 @@ class BiteshipService
         return $this->apiKey() !== '' && $this->originAreaId() !== '';
     }
 
+    private function httpClient(): \Illuminate\Http\Client\PendingRequest
+    {
+        $client = Http::connectTimeout(self::HTTP_CONNECT_TIMEOUT_SECONDS)
+            ->timeout(self::HTTP_TIMEOUT_SECONDS)
+            ->withHeaders([
+                'Authorization' => $this->apiKey(),
+                'Accept' => 'application/json',
+            ]);
+
+        $options = [
+            'curl' => [
+                CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
+            ],
+        ];
+
+        $caPath = base_path('vendor/midtrans/midtrans-php/data/cacert.pem');
+        if (empty(ini_get('curl.cainfo')) && empty(ini_get('openssl.cafile')) && file_exists($caPath)) {
+            $options['verify'] = $caPath;
+        }
+
+        return $client->withOptions($options);
+    }
+
     /**
      * Search Indonesian areas via Biteship Maps API.
      *
@@ -67,11 +91,7 @@ class BiteshipService
         }
 
         try {
-            $response = Http::timeout(self::HTTP_TIMEOUT_SECONDS)
-                ->withHeaders([
-                    'Authorization' => $this->apiKey(),
-                    'Accept' => 'application/json',
-                ])
+            $response = $this->httpClient()
                 ->get($this->baseUrl() . '/v1/maps/areas', [
                     'countries' => 'ID',
                     'input' => $q,
@@ -188,12 +208,8 @@ class BiteshipService
         }
 
         try {
-            $response = Http::timeout(self::HTTP_TIMEOUT_SECONDS)
-                ->withHeaders([
-                    'Authorization' => $this->apiKey(),
-                    'Content-Type' => 'application/json',
-                    'Accept' => 'application/json',
-                ])
+            $response = $this->httpClient()
+                ->asJson()
                 ->post($this->baseUrl() . '/v1/rates/couriers', [
                     'origin_area_id' => $this->originAreaId(),
                     'destination_area_id' => $destId,

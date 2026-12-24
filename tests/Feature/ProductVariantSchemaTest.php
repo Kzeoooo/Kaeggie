@@ -113,6 +113,16 @@ class ProductVariantSchemaTest extends TestCase
             'sort_order' => 3,
         ]);
 
+        // Varian aktif dengan harga 0 tidak boleh menurunkan price_from menjadi Rp 0
+        ProductVariant::factory()->create([
+            'product_id' => $product->id,
+            'name' => 'XXXL',
+            'price' => 0,
+            'stock' => 0,
+            'is_active' => true,
+            'sort_order' => 4,
+        ]);
+
         $product->load('variants');
 
         $this->assertSame(120000, $product->price_from);

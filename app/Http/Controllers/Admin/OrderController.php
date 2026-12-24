@@ -89,6 +89,21 @@ class OrderController extends Controller
         ));
     }
 
+    public function updateTradeInStatus(Request $request, Order $order)
+    {
+        $validated = $request->validate([
+            'trade_in_status' => 'required|in:pending,approved,rejected',
+            'trade_in_notes' => 'nullable|string|max:500',
+        ]);
+
+        $order->update([
+            'trade_in_status' => $validated['trade_in_status'],
+            'trade_in_notes' => $validated['trade_in_notes'] ?? null,
+        ]);
+
+        return redirect()->back()->with('success', 'Status verifikasi Trade-In berhasil diperbarui.');
+    }
+
     public function updateStatus(Request $request, Order $order)
     {
         $request->validate([

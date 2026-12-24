@@ -6,9 +6,11 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\ProductVariant;
+use App\Models\PromoEvent;
 use App\Services\BiteshipService;
 use App\Services\CartSummary;
 use App\Services\MidtransService;
+use App\Services\PromoService;
 use Carbon\Carbon;
 use DomainException;
 use Illuminate\Http\Request;
@@ -19,7 +21,7 @@ use Illuminate\Validation\Rule;
 
 class CheckoutController extends Controller
 {
-    public function create(Request $request, CartSummary $cartSummary, BiteshipService $biteship)
+    public function create(Request $request, CartSummary $cartSummary, BiteshipService $biteship, PromoService $promoService)
     {
         $request->session()->forget('cart');
         $summary = $cartSummary->fromSession($request);
@@ -32,8 +34,9 @@ class CheckoutController extends Controller
         $total = $summary['subtotal'];
         $removedItems = $summary['removed'];
         $biteshipConfigured = $biteship->isConfigured();
+        $promoEvents = $promoService->serializeForCheckout($items, $total);
 
-        return view('checkout.create', compact('items', 'total', 'removedItems', 'biteshipConfigured'));
+        return view('checkout.create', compact('items', 'total', 'removedItems', 'biteshipConfigured', 'promoEvents'));
     }
 
     public function searchAreas(Request $request, BiteshipService $biteship)
@@ -98,7 +101,7 @@ class CheckoutController extends Controller
         ]);
     }
 
-    public function store(Request $request, MidtransService $midtrans, BiteshipService $biteship, CartSummary $cartSummary)
+    public function store(Request $request, MidtransService $midtrans, BiteshipService $biteship, CartSummary $cartSummary, PromoService $promoService)
     {
         $request->session()->forget('cart');
 
@@ -117,12 +120,46 @@ class CheckoutController extends Controller
             'address' => 'required|string',
             'phone' => 'nullable|string|max:50',
             'payment_method' => ['required', 'string', Rule::in(MidtransService::SUPPORTED_METHODS)],
+            'promo_event_id' => 'nullable|integer|exists:promo_events,id',
+            'trade_in_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'motif_note' => 'nullable|string|max:500',
         ], [
             'destination_area_id.required' => 'Silakan pilih kecamatan/kode pos tujuan pengiriman.',
             'shipping_service.required' => 'Silakan pilih layanan pengiriman JNE.',
             'payment_method.required' => 'Silakan pilih metode pembayaran terlebih dahulu.',
             'payment_method.in' => 'Metode pembayaran yang dipilih tidak valid.',
+            'trade_in_image.image' => 'File bukti trade-in harus berupa gambar.',
+            'trade_in_image.mimes' => 'Format foto trade-in harus JPG, PNG, atau WebP.',
+            'trade_in_image.max' => 'Ukuran foto trade-in maksimal 5 MB.',
         ]);
+
+        // Validasi promo event yang dipilih (1 promo per pesanan).
+        $selectedEvent = null;
+        $tradeInImagePath = null;
+        if (! empty($validated['promo_event_id'])) {
+            $selectedEvent = PromoEvent::with('prices')->find((int) $validated['promo_event_id']);
+            if (! $selectedEvent || ! $selectedEvent->isCurrentlyActive()) {
+                return redirect()->back()->withInput()->withErrors('Event promo yang dipilih sudah tidak aktif.');
+            }
+
+            if ($selectedEvent->type === PromoEvent::TYPE_PAY1GET3) {
+                $totalCartQty = array_sum(array_map('intval', $cart));
+                if ($totalCartQty < 3) {
+                    return redirect()->back()->withInput()->withErrors([
+                        'promo_event_id' => "Promo Pay 1 Get 3 membutuhkan minimal pembelian 3 pcs (saat ini {$totalCartQty} pcs).",
+                    ]);
+                }
+            }
+
+            if ($selectedEvent->type === PromoEvent::TYPE_TRADE_IN) {
+                if (! $request->hasFile('trade_in_image')) {
+                    return redirect()->back()->withInput()->withErrors([
+                        'trade_in_image' => 'Foto bantal lama wajib diunggah untuk menggunakan promo Trade-In.',
+                    ]);
+                }
+                $tradeInImagePath = $request->file('trade_in_image')->store('trade-ins', 'public');
+            }
+        }
 
         // Ambil ulang tarif dari Biteship di server sebelum membuat order/mengurangi stok.
         $summary = $cartSummary->fromSession($request);
@@ -148,9 +185,9 @@ class CheckoutController extends Controller
                 ->withErrors('Layanan pengiriman yang dipilih tidak tersedia untuk tujuan ini.');
         }
 
-        // Fase 1: Buat Order & OrderItem, validasi dan kurangi stok varian, simpan snapshot ongkir server.
+        // Fase 1: Buat Order & OrderItem, validasi dan kurangi stok varian, simpan snapshot ongkir & promo server.
         try {
-            $order = DB::transaction(function () use ($user, $cart, $validated, $selectedRate) {
+            $order = DB::transaction(function () use ($user, $cart, $validated, $selectedRate, $selectedEvent, $tradeInImagePath, $promoService) {
                 $order = Order::create([
                     'user_id' => $user->id,
                     'number' => Str::upper(Str::random(10)),
@@ -171,6 +208,7 @@ class CheckoutController extends Controller
 
                 $subtotal = 0;
                 $totalWeightG = 0;
+                $calcItems = [];
                 foreach ($cart as $variantId => $qty) {
                     $qty = (int) $qty;
                     $variant = ProductVariant::with(['product', 'sizePreset'])
@@ -194,8 +232,16 @@ class CheckoutController extends Controller
                     }
 
                     $unitPrice = (int) $variant->price;
-                    $subtotal += $unitPrice * $qty;
+                    $lineTotal = $unitPrice * $qty;
+                    $subtotal += $lineTotal;
                     $totalWeightG += $weightG * $qty;
+
+                    $calcItems[] = [
+                        'variant' => $variant,
+                        'qty' => $qty,
+                        'unit_price' => $unitPrice,
+                        'line_total' => $lineTotal,
+                    ];
 
                     OrderItem::create([
                         'order_id' => $order->id,
@@ -211,9 +257,18 @@ class CheckoutController extends Controller
                     $variant->decrement('stock', $qty);
                 }
 
+                $promoResult = $promoService->calculate($calcItems, $selectedEvent, $subtotal);
+                $discountAmount = (int) $promoResult['discount_amount'];
                 $shippingCost = (int) $selectedRate['price'];
                 $order->update([
                     'subtotal' => $subtotal,
+                    'promo_event_id' => $selectedEvent?->id,
+                    'promo_event_name' => $selectedEvent?->name,
+                    'promo_event_type' => $selectedEvent?->type,
+                    'discount_amount' => $discountAmount,
+                    'trade_in_image_path' => $tradeInImagePath,
+                    'trade_in_status' => $selectedEvent?->type === PromoEvent::TYPE_TRADE_IN ? 'pending' : null,
+                    'motif_note' => $validated['motif_note'] ?? null,
                     'shipping_courier' => strtoupper($selectedRate['courier_name'] ?? 'JNE'),
                     'shipping_service' => strtoupper($selectedRate['service_code']),
                     'shipping_service_name' => $selectedRate['service_name'] ?? strtoupper($selectedRate['service_code']),
@@ -221,7 +276,7 @@ class CheckoutController extends Controller
                     'shipping_weight_g' => $totalWeightG,
                     'shipping_chargeable_kg' => max(1, (int) ceil($totalWeightG / 1000)),
                     'shipping_cost' => $shippingCost,
-                    'total' => $subtotal + $shippingCost,
+                    'total' => max(0, $subtotal - $discountAmount) + $shippingCost,
                 ]);
 
                 return $order;

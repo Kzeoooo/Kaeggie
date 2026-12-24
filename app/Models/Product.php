@@ -59,6 +59,11 @@ class Product extends Model
             return (int) round((float) ($this->price ?? 0));
         }
 
+        $priced = $variants->filter(fn ($v) => (int) $v->price > 0);
+        if ($priced->isNotEmpty()) {
+            return (int) $priced->min('price');
+        }
+
         return (int) $variants->min('price');
     }
 
@@ -70,6 +75,11 @@ class Product extends Model
 
         if ($variants->isEmpty()) {
             return (int) round((float) ($this->price ?? 0));
+        }
+
+        $priced = $variants->filter(fn ($v) => (int) $v->price > 0);
+        if ($priced->isNotEmpty()) {
+            return (int) $priced->max('price');
         }
 
         return (int) $variants->max('price');

@@ -94,6 +94,145 @@
         </div>
     </div>
 
+    @if(isset($activeEvents) && $activeEvents->isNotEmpty())
+        @php
+            $isSingleEvent = $activeEvents->count() === 1;
+        @endphp
+        <section class="mx-4 sm:mx-0 space-y-4 reveal active" aria-label="Event Promo Aktif">
+            <div class="grid grid-cols-1 {{ $isSingleEvent ? '' : ($activeEvents->count() === 2 ? 'lg:grid-cols-2' : 'md:grid-cols-2 xl:grid-cols-3') }} gap-5">
+                @foreach($activeEvents as $event)
+                    @php
+                        $isPay1Get3 = $event->type === 'pay1get3';
+                        $isTradeIn = $event->type === 'trade_in';
+
+                        $cardBg = $isPay1Get3
+                            ? 'bg-gradient-to-br from-brand-pink via-brand-pink-600 to-[#9f0052] text-white shadow-2xl shadow-brand-pink/25'
+                            : ($isTradeIn
+                                ? 'bg-gradient-to-br from-brand-ink via-[#2d2d2d] to-[#1a1a1a] text-white shadow-2xl shadow-brand-ink/25'
+                                : 'bg-gradient-to-br from-brand-pink-600 via-[#b8005e] to-brand-ink text-white shadow-2xl shadow-brand-pink/20');
+
+                        $badgeClass = $isPay1Get3
+                            ? 'bg-brand-cyan text-brand-ink'
+                            : ($isTradeIn
+                                ? 'bg-brand-cyan text-brand-ink'
+                                : 'bg-white text-brand-pink-600');
+
+                        $ctaClass = $isPay1Get3
+                            ? 'bg-white text-brand-pink-600 hover:bg-brand-cyan hover:text-brand-ink'
+                            : 'bg-brand-cyan text-brand-ink hover:bg-white hover:text-brand-ink';
+
+                        $discountHero = $event->discount_type === 'percent'
+                            ? $event->discount_value . '%'
+                            : ($event->discount_value ? \App\Support\Money::idr($event->discount_value) : '');
+                    @endphp
+
+                    <div class="relative overflow-hidden rounded-[2rem] {{ $cardBg }} p-6 sm:p-8 {{ $isSingleEvent ? 'lg:p-10' : '' }} group transition-transform duration-300 hover:-translate-y-1 motion-reduce:transform-none">
+                        {{-- Decorative glows --}}
+                        <div class="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-brand-cyan/25 blur-3xl transition-transform duration-700 group-hover:scale-125"></div>
+                        <div class="pointer-events-none absolute -bottom-24 -left-16 w-64 h-64 rounded-full bg-white/10 blur-2xl"></div>
+                        <div class="pointer-events-none absolute top-6 right-8 w-24 h-24 rounded-full border border-white/15 hidden sm:block"></div>
+
+                        <div class="relative z-10 flex flex-col {{ $isSingleEvent ? 'lg:flex-row lg:items-center lg:justify-between gap-8' : 'h-full justify-between gap-6' }}">
+                            {{-- Left / Top Copy --}}
+                            <div class="{{ $isSingleEvent ? 'lg:max-w-xl' : '' }} space-y-3">
+                                <div class="flex flex-wrap items-center gap-2.5">
+                                    <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider shadow-sm {{ $badgeClass }}">
+                                        <span class="w-2 h-2 rounded-full bg-current animate-pulse"></span>
+                                        {{ $event->badge_label }}
+                                    </span>
+                                    @if($event->ends_at)
+                                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 text-xs font-semibold text-white">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                            </svg>
+                                            s.d. {{ $event->ends_at->translatedFormat('d M Y') }}
+                                        </span>
+                                    @endif
+                                </div>
+
+                                <h3 class="{{ $isSingleEvent ? 'text-3xl sm:text-4xl lg:text-5xl' : 'text-2xl sm:text-3xl' }} font-extrabold font-display tracking-tight leading-tight">
+                                    {{ $event->name }}
+                                </h3>
+
+                                @if(!$isPay1Get3 && $discountHero)
+                                    <div class="inline-flex items-baseline gap-2 pt-1">
+                                        <span class="text-xs font-bold uppercase tracking-widest text-white/80">Hemat</span>
+                                        <span class="text-3xl sm:text-4xl font-extrabold font-display text-brand-cyan tabular-nums leading-none">{{ $discountHero }}</span>
+                                    </div>
+                                @endif
+
+                                <p class="text-sm sm:text-base text-white/90 leading-relaxed max-w-lg">
+                                    @if($event->description)
+                                        {{ $event->description }}
+                                    @elseif($isPay1Get3)
+                                        Ambil paket 3 pcs dalam satu ukuran atau bebas mix ukuran &amp; motif dengan harga spesial event!
+                                    @elseif($isTradeIn)
+                                        Tukar bantal lamamu dengan Kaeggie baru. Cukup unggah foto bantal lama saat checkout untuk langsung dapat potongan harga.
+                                    @else
+                                        Potongan harga langsung untuk setiap pembelian produk selama event berlangsung.
+                                    @endif
+                                </p>
+
+                                @if($isTradeIn)
+                                    <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white/10 border border-white/20 text-xs font-semibold text-white">
+                                        <svg class="w-4 h-4 text-brand-cyan shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        </svg>
+                                        Wajib upload foto bantal lama saat checkout
+                                    </div>
+                                @endif
+
+                                <div class="pt-2 flex flex-wrap items-center gap-3">
+                                    <a href="{{ route('products.index') }}"
+                                       class="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl font-bold text-sm shadow-lg transition-all duration-300 hover:shadow-xl hover:scale-[1.03] motion-reduce:transform-none {{ $ctaClass }}">
+                                        <span>Belanja Promo Sekarang</span>
+                                        <svg class="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                                        </svg>
+                                    </a>
+                                    @if($isPay1Get3)
+                                        <span class="text-xs font-medium text-white/85">Pilih ukuran &amp; aktifkan promo di halaman checkout</span>
+                                    @endif
+                                </div>
+                            </div>
+
+                            {{-- Right / Bottom Highlight Tiles (Pay 1 Get 3 Prices) --}}
+                            @if($isPay1Get3 && $event->prices->isNotEmpty())
+                                <div class="{{ $isSingleEvent ? 'lg:w-[460px] shrink-0' : '' }} space-y-2.5">
+                                    <p class="text-[11px] font-bold uppercase tracking-widest text-white/80">
+                                        Harga Paket 3 Pcs per Ukuran
+                                    </p>
+                                    <div class="grid grid-cols-2 {{ $event->prices->count() >= 3 ? 'sm:grid-cols-3' : '' }} gap-2.5">
+                                        @foreach($event->prices as $p)
+                                            <div class="rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 px-3.5 py-3 text-left transition-colors duration-200 hover:bg-white/25">
+                                                <div class="flex items-center justify-between gap-1">
+                                                    <span class="text-xs font-extrabold uppercase tracking-wider text-brand-cyan">
+                                                        Size {{ $p->sizePreset?->code }}
+                                                    </span>
+                                                    <span class="text-[10px] font-semibold text-white/80">3 pcs</span>
+                                                </div>
+                                                <div class="text-base sm:text-lg font-extrabold text-white tabular-nums mt-0.5 leading-tight">
+                                                    {{ \App\Support\Money::idr($p->bundle_price) }}
+                                                </div>
+                                                <div class="text-[10px] font-medium text-white/75 tabular-nums mt-0.5">
+                                                    ≈ {{ \App\Support\Money::idr($p->unit_promo_price) }}/pcs
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                    <p class="text-[11px] text-white/80">
+                                        Mau mix size? Sistem otomatis hitung pakai harga satuan promo per pcs.
+                                    </p>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     <div class="reveal delay-100">
         <div class="relative overflow-hidden rounded-[2.5rem] bg-brand-ink text-white shadow-2xl group mx-4 sm:mx-0">
             <div class="absolute top-0 right-0 w-full h-full opacity-10 pointer-events-none">
