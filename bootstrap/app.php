@@ -16,16 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
         ]);
 
-        $trustedProxies = env('TRUSTED_PROXIES');
-        if ($trustedProxies !== null && $trustedProxies !== '') {
-            $proxies = $trustedProxies === '*'
-                ? '*'
-                : array_values(array_filter(array_map('trim', explode(',', (string) $trustedProxies))));
-
-            if (! empty($proxies)) {
-                $middleware->trustProxies(at: $proxies);
-            }
-        }
+        $middleware->replace(
+            \Illuminate\Http\Middleware\TrustProxies::class,
+            \App\Http\Middleware\TrustProxies::class,
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

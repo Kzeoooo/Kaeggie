@@ -95,6 +95,10 @@ class Order extends Model
 
     public function getTradeInImageUrlAttribute(): ?string
     {
-        return PromoEvent::resolveTradeInUrl($this->trade_in_image_path);
+        if (! $this->trade_in_image_path) {
+            return null;
+        }
+
+        return route('orders.tradeInImage', $this);
     }
 }

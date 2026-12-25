@@ -10,7 +10,6 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CurrencyController;
-use App\Http\Controllers\CurrencyDemoController;
 
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
@@ -95,6 +94,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+    Route::get('orders/{order}/trade-in-image', [OrderController::class, 'tradeInImage'])->name('orders.tradeInImage');
     Route::get('orders/{order}/payment-status', [OrderController::class, 'paymentStatus'])
         ->middleware('throttle:payment-status')
         ->name('orders.paymentStatus');
@@ -106,10 +106,10 @@ Route::middleware('auth')->group(function () {
 // Currency global
 Route::post('/set-currency', [CurrencyController::class, 'update'])->name('currency.update');
 
-// Demo API currency
-Route::get('/currency-demo', [CurrencyDemoController::class, 'index'])->name('currency.demo');
-
 // Halaman informasi statis
 Route::view('/kebijakan-privasi', 'pages.privacy')->name('pages.privacy');
 Route::view('/syarat-ketentuan', 'pages.terms')->name('pages.terms');
 Route::view('/kontak', 'pages.contact')->name('pages.contact');
+Route::view('/pusat-bantuan', 'pages.help')->name('pages.help');
+Route::view('/info-pengiriman', 'pages.shipping-info')->name('pages.shipping-info');
+Route::view('/garansi-retur', 'pages.warranty')->name('pages.warranty');

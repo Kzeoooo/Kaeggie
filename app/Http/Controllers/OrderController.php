@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -45,6 +46,35 @@ class OrderController extends Controller
             ->keyBy('product_id');
 
         return view('orders.show', compact('order', 'userRatings'));
+    }
+
+    public function tradeInImage(Request $request, Order $order)
+    {
+        $user = $request->user();
+        if ($order->user_id !== $user->id && $user->role !== 'admin') {
+            abort(403);
+        }
+
+        $path = $order->trade_in_image_path;
+        if (! $path) {
+            abort(404);
+        }
+
+        $clean = ltrim(str_replace('\\', '/', $path), '/');
+        if (str_contains($clean, '..')) {
+            abort(404);
+        }
+
+        if (Storage::disk('local')->exists($clean)) {
+            return response()->file(Storage::disk('local')->path($clean));
+        }
+
+        // Legacy fallback if file has not been migrated from public disk yet.
+        if (Storage::disk('public')->exists($clean)) {
+            return response()->file(Storage::disk('public')->path($clean));
+        }
+
+        abort(404);
     }
 
     public function paymentStatus(Request $request, Order $order, MidtransService $midtrans): JsonResponse

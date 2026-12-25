@@ -71,9 +71,9 @@
                             <span class="w-8 h-[2px] bg-brand-cyan"></span> Bantuan
                         </h4>
                         <ul class="space-y-3 text-sm text-gray-200">
-                            <li><a href="#" class="hover:text-brand-cyan hover:translate-x-1 transition-all inline-block">Pusat Bantuan</a></li>
-                            <li><a href="#" class="hover:text-brand-cyan hover:translate-x-1 transition-all inline-block">Info Pengiriman</a></li>
-                            <li><a href="#" class="hover:text-brand-cyan hover:translate-x-1 transition-all inline-block">Garansi &amp; Retur</a></li>
+                            <li><a href="{{ route('pages.help') }}" class="hover:text-brand-cyan hover:translate-x-1 transition-all inline-block">Pusat Bantuan</a></li>
+                            <li><a href="{{ route('pages.shipping-info') }}" class="hover:text-brand-cyan hover:translate-x-1 transition-all inline-block">Info Pengiriman</a></li>
+                            <li><a href="{{ route('pages.warranty') }}" class="hover:text-brand-cyan hover:translate-x-1 transition-all inline-block">Garansi &amp; Retur</a></li>
                             <li><a href="{{ route('pages.contact') }}" class="hover:text-brand-cyan hover:translate-x-1 transition-all inline-block">Hubungi Kami</a></li>
                         </ul>
                     </div>
@@ -83,12 +83,13 @@
                         <p class="text-gray-100 text-sm mb-6">Ikuti cerita hangat dan tips tidur nyenyak bersama Kaeggie untuk tumbuh kembang buah hati.</p>
 
                         <div>
-                            <p class="text-xs font-bold text-gray-200 uppercase tracking-widest mb-3">Secure Payment</p>
-                            <div class="flex items-center gap-4">
-                                <div class="h-8 w-12 bg-white rounded flex items-center justify-center shadow-sm"><span class="text-[10px] font-bold text-blue-800">VISA</span></div>
-                                <div class="h-8 w-12 bg-white rounded flex items-center justify-center shadow-sm"><span class="text-[10px] font-bold text-red-600">Master</span></div>
-                                <div class="h-8 w-12 bg-white rounded flex items-center justify-center shadow-sm"><span class="text-[10px] font-bold text-blue-600">BCA</span></div>
-                                <div class="h-8 w-12 bg-white rounded flex items-center justify-center shadow-sm"><span class="text-[10px] font-bold text-orange-600">BNI</span></div>
+                            <p class="text-xs font-bold text-gray-200 uppercase tracking-widest mb-3">Metode Pembayaran</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2.5 py-1 bg-white/15 border border-white/25 rounded-lg text-[11px] font-bold text-white">QRIS</span>
+                                <span class="px-2.5 py-1 bg-white/15 border border-white/25 rounded-lg text-[11px] font-bold text-white">BCA VA</span>
+                                <span class="px-2.5 py-1 bg-white/15 border border-white/25 rounded-lg text-[11px] font-bold text-white">BNI VA</span>
+                                <span class="px-2.5 py-1 bg-white/15 border border-white/25 rounded-lg text-[11px] font-bold text-white">BRI VA</span>
+                                <span class="px-2.5 py-1 bg-white/15 border border-white/25 rounded-lg text-[11px] font-bold text-white">Mandiri Bill</span>
                             </div>
                         </div>
                     </div>

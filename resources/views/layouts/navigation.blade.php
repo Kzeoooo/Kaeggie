@@ -239,11 +239,22 @@
                         {{ __('Manage Users') }}
                     </x-responsive-nav-link>
                 @else
+                    <x-responsive-nav-link :href="route('products.index')" :active="request()->routeIs('products.*')">
+                        {{ __('Shop') }}
+                    </x-responsive-nav-link>
                     <x-responsive-nav-link :href="route('categories.index')" :active="request()->routeIs('categories.*')">
                         {{ __('Category') }}
                     </x-responsive-nav-link>
                     <x-responsive-nav-link :href="route('orders.index')" :active="request()->routeIs('orders.*')">
                         {{ __('My Orders') }}
+                    </x-responsive-nav-link>
+                    <x-responsive-nav-link :href="route('cart.index')" :active="request()->routeIs('cart.*')">
+                        <span class="inline-flex items-center gap-2">
+                            {{ __('Cart') }}
+                            <span data-cart-count class="inline-block bg-brand-pink-600 text-white rounded-full px-2 py-0.5 text-xs font-bold transition-transform duration-300 motion-reduce:transition-none">
+                                {{ app(\App\Services\CartSummary::class)->fromSession(request())['total_qty'] }}
+                            </span>
+                        </span>
                     </x-responsive-nav-link>
                 @endif
 
@@ -259,6 +270,8 @@
         </div>
         @else
         <div class="pt-4 pb-1 border-t border-brand-gray-light/40">
+             <x-responsive-nav-link :href="route('products.index')" :active="request()->routeIs('products.*')">{{ __('Shop') }}</x-responsive-nav-link>
+             <x-responsive-nav-link :href="route('categories.index')" :active="request()->routeIs('categories.*')">{{ __('Category') }}</x-responsive-nav-link>
              <x-responsive-nav-link :href="route('login')">Login</x-responsive-nav-link>
              <x-responsive-nav-link :href="route('register')">Register</x-responsive-nav-link>
         </div>

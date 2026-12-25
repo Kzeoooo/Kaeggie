@@ -185,10 +185,12 @@ class PromoEventTest extends TestCase
 
     public function test_trade_in_checkout_requires_photo_applies_discount_and_admin_can_verify(): void
     {
+        Storage::fake('local');
         Storage::fake('public');
 
         $admin = $this->createAdmin();
         $customer = $this->createCustomer();
+        $otherUser = $this->createCustomer();
         $data = $this->createProductWithPresetVariants();
 
         $tradeIn = PromoEvent::create([
@@ -249,7 +251,25 @@ class PromoEventTest extends TestCase
             ])
             ->assertSessionHasErrors('trade_in_image');
 
-        // With photo -> succeeds
+        // Checkout fails after upload (invalid shipping service) -> uploaded file must be deleted (no orphan)
+        $orphanPhoto = UploadedFile::fake()->image('orphan.jpg', 400, 400);
+        $this->actingAs($customer)
+            ->withSession(['cart_v2' => $cart])
+            ->post(route('checkout.store'), [
+                'recipient_name' => 'Budi',
+                'phone' => '08123456789',
+                'destination_area_id' => 'AREA-1',
+                'destination_area_name' => 'Cakung, Jakarta Timur',
+                'shipping_service' => 'invalid_service',
+                'address' => 'Jl. Test No. 1',
+                'payment_method' => 'qris',
+                'promo_event_id' => $tradeIn->id,
+                'trade_in_image' => $orphanPhoto,
+            ])
+            ->assertRedirect();
+        $this->assertEmpty(Storage::disk('local')->allFiles('trade-ins'));
+
+        // With photo -> succeeds and stores on PRIVATE disk (local), NOT public
         $photo = UploadedFile::fake()->image('bantal-lama.jpg', 600, 600);
         $this->actingAs($customer)
             ->withSession(['cart_v2' => $cart])
@@ -272,7 +292,16 @@ class PromoEventTest extends TestCase
         $this->assertSame(165000, $order->total);
         $this->assertSame('pending', $order->trade_in_status);
         $this->assertNotNull($order->trade_in_image_path);
-        Storage::disk('public')->assertExists($order->trade_in_image_path);
+        Storage::disk('local')->assertExists($order->trade_in_image_path);
+        Storage::disk('public')->assertMissing($order->trade_in_image_path);
+
+        // Access control on private trade-in image route
+        $imageUrl = route('orders.tradeInImage', $order);
+        auth()->logout();
+        $this->get($imageUrl)->assertRedirect('/login');
+        $this->actingAs($otherUser)->get($imageUrl)->assertForbidden();
+        $this->actingAs($customer)->get($imageUrl)->assertOk();
+        $this->actingAs($admin)->get($imageUrl)->assertOk();
 
         // Admin approves trade-in photo
         $this->actingAs($admin)
@@ -286,11 +315,12 @@ class PromoEventTest extends TestCase
         $this->assertSame('approved', $order->trade_in_status);
         $this->assertSame('Foto sesuai syarat.', $order->trade_in_notes);
 
-        // Admin order detail page shows trade-in section
+        // Admin order detail page shows trade-in section with private route URL
         $this->actingAs($admin)
             ->get(route('admin.orders.show', $order))
             ->assertOk()
             ->assertSee('Promo Event')
-            ->assertSee('Trade-In Bantal Lama');
+            ->assertSee('Trade-In Bantal Lama')
+            ->assertSee($imageUrl);
     }
 }

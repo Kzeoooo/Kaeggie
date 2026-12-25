@@ -16,6 +16,7 @@ use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -136,6 +137,13 @@ class CheckoutController extends Controller
         // Validasi promo event yang dipilih (1 promo per pesanan).
         $selectedEvent = null;
         $tradeInImagePath = null;
+        $cleanupTradeIn = function () use (&$tradeInImagePath): void {
+            if ($tradeInImagePath) {
+                Storage::disk('local')->delete($tradeInImagePath);
+                $tradeInImagePath = null;
+            }
+        };
+
         if (! empty($validated['promo_event_id'])) {
             $selectedEvent = PromoEvent::with('prices')->find((int) $validated['promo_event_id']);
             if (! $selectedEvent || ! $selectedEvent->isCurrentlyActive()) {
@@ -157,19 +165,21 @@ class CheckoutController extends Controller
                         'trade_in_image' => 'Foto bantal lama wajib diunggah untuk menggunakan promo Trade-In.',
                     ]);
                 }
-                $tradeInImagePath = $request->file('trade_in_image')->store('trade-ins', 'public');
+                $tradeInImagePath = $request->file('trade_in_image')->store('trade-ins', 'local');
             }
         }
 
         // Ambil ulang tarif dari Biteship di server sebelum membuat order/mengurangi stok.
         $summary = $cartSummary->fromSession($request);
         if (empty($summary['items'])) {
+            $cleanupTradeIn();
             return redirect()->route('cart.index')->withErrors('Cart is empty');
         }
 
         try {
             $rates = $biteship->jneRates($validated['destination_area_id'], $summary['items']);
         } catch (DomainException $e) {
+            $cleanupTradeIn();
             return redirect()->back()->withInput()->withErrors($e->getMessage());
         }
 
@@ -179,6 +189,7 @@ class CheckoutController extends Controller
         );
 
         if (! $selectedRate) {
+            $cleanupTradeIn();
             return redirect()
                 ->back()
                 ->withInput()
@@ -282,10 +293,14 @@ class CheckoutController extends Controller
                 return $order;
             });
         } catch (DomainException $e) {
+            $cleanupTradeIn();
             return redirect()
                 ->back()
                 ->withInput()
                 ->withErrors($e->getMessage());
+        } catch (\Throwable $e) {
+            $cleanupTradeIn();
+            throw $e;
         }
 
         // Fase 2: Panggil Midtrans Core API di luar transaksi DB.
